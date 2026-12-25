@@ -21,11 +21,11 @@ type Opt = { muted: boolean; what: boolean | Kind; low?: boolean; loop?: boolean
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
 const DEGREE = [0, 2, 4, 5, 7, 9, 11];
 let ctx: AudioContext | undefined;
-let bus: GainNode;
+export let bus: GainNode;
 let hiss: AudioBuffer;
 let now: Player | undefined;
 
-function wake(): AudioContext | undefined {
+export function wake(): AudioContext | undefined {
   try {
     if (!ctx) {
       ctx = new AudioContext();
@@ -83,46 +83,16 @@ function drum(c: AudioContext, row: number, t: number, g: number) {
   } else if (row === 2) noise(c, t, 0.045, "highpass", 8200, 0.17);
   else for (const d of [0, 0.012, 0.024]) noise(c, t + d, 0.09, "bandpass", 1700, 0.24);
 }
-const VOWELS = [[800, 1200, 2700], [400, 2100, 2900], [500, 900, 2500], [320, 2500, 3200], [620, 1500, 2600]];
-/** A sung note: a bright tone shaped by the mouth, sliding into pitch with a little vibrato. */
-function sing(c: AudioContext, t: number, midi: number, len: number, i: number, peak: number, spoken = false) {
-  const out = c.createGain();
-  out.gain.setValueAtTime(0.0001, t);
-  out.gain.linearRampToValueAtTime(peak, t + 0.025);
-  out.gain.setValueAtTime(peak * 0.85, t + Math.max(0.04, len * 0.7));
-  out.gain.linearRampToValueAtTime(0.0001, t + len);
-  out.connect(bus);
-  const o = c.createOscillator();
-  o.type = "sawtooth";
-  const f = hz(midi);
-  o.frequency.setValueAtTime(f * (spoken ? 1.18 : 0.94), t);
-  o.frequency.exponentialRampToValueAtTime(spoken ? f * 0.86 : f, t + (spoken ? len : 0.06));
-  if (!spoken && len > 0.25) {
-    const v = c.createOscillator();
-    const a = c.createGain();
-    v.frequency.value = 5.6;
-    a.gain.value = f * 0.011;
-    v.connect(a).connect(o.frequency);
-    v.start(t + 0.14);
-    v.stop(t + len);
-  }
-  VOWELS[(i * 3 + midi) % 5]!.forEach((v, k) => {
-    const b = c.createBiquadFilter();
-    b.type = "bandpass";
-    b.frequency.value = v;
-    b.Q.value = 7 + k * 2;
-    const g = c.createGain();
-    g.gain.value = [1.5, 0.9, 0.4][k]!;
-    o.connect(b).connect(g).connect(out);
-  });
-  const body = c.createBiquadFilter();
-  body.type = "lowpass";
-  body.frequency.value = f * 2.2;
-  const bg = c.createGain();
-  bg.gain.value = 0.22;
-  o.connect(body).connect(bg).connect(out);
-  o.start(t);
-  o.stop(t + len + 0.02);
+/** One note of the tune, on a soft bell-like lead. Raps are short plucks. */
+function lead(c: AudioContext, t: number, midi: number, len: number, peak: number, pluck = false) {
+  const f = c.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.value = Math.min(6000, hz(midi) * 5);
+  f.connect(bus);
+  const long = pluck ? 0.12 : Math.max(0.16, len);
+  osc(c, "triangle", hz(midi), t, long, env(c, t, peak * 0.8, 0.008, long, f));
+  osc(c, "square", hz(midi + 0.05), t, long, env(c, t, peak * 0.16, 0.008, long, f));
+  if (!pluck) osc(c, "sine", hz(midi + 12), t, long * 0.6, env(c, t, peak * 0.2, 0.004, long * 0.6, f));
 }
 
 export function stop() {
@@ -187,14 +157,14 @@ export function play(song: Song, o: Opt): Player {
         let hold = 1;
         while (hold < 4 && i + hold < 16 && line[i + hold]! < 0) hold++;
         const m = key + 12 + SCALE[note]! - (o.low ? 12 : 0);
-        sing(c2, t, m, step * 2 * hold * 0.94, i, full ? 0.3 : 0.26);
+        lead(c2, t, m, step * 2 * hold * 0.94, full ? 0.3 : 0.26);
         if (full) {
-          sing(c2, t + 0.012, m + 0.09, step * 2 * hold * 0.9, i + 1, 0.12);
-          sing(c2, t + 0.02, m - 12, step * 2 * hold * 0.9, i, 0.1);
+          lead(c2, t + 0.012, m + 0.09, step * 2 * hold * 0.9, 0.12);
+          lead(c2, t + 0.02, m - 12, step * 2 * hold * 0.9, 0.1);
         }
       }
     }
-    if (s.kind === "rap" && [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0][(st + bar * 3) % 16]) sing(c2, t, key - (o.low ? 7 : -3) + (st % 4 === 0 ? 3 : (st * 5) % 3), step * 0.9, st, 0.34, true);
+    if (s.kind === "rap" && [1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0][(st + bar * 3) % 16]) lead(c2, t, key - (o.low ? 7 : -3) + (st % 4 === 0 ? 3 : (st * 5) % 3), step * 0.9, 0.26, true);
   };
   const ahead = () => {
     const ct = c!.currentTime + 0.35;
@@ -233,5 +203,5 @@ export function tap(row: number, kind: "note" | "drum", genre: number, muted: bo
   bus.gain.cancelScheduledValues(c.currentTime);
   bus.gain.setValueAtTime(0.55, c.currentTime);
   if (kind === "drum") drum(c, row, c.currentTime + 0.01, genre);
-  else sing(c, c.currentTime + 0.01, 69 + SCALE[row]!, 0.26, row, 0.3);
+  else lead(c, c.currentTime + 0.01, 69 + SCALE[row]!, 0.3, 0.3);
 }
