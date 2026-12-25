@@ -63,14 +63,14 @@ export function Performance({ show, song, long, title, onEnd }: { show: Stage; s
 
 /** Groups are all girls or all boys. */
 const Sides = ({ boys, onPick }: { boys: boolean; onPick: (b: boolean) => void }) => <Tabs list={["Girl group", "Boy group"]} value={boys ? 1 : 0} onPick={(i) => onPick(i === 1)} />;
-const TEAM = [["#e8505b", "#ffb0a0"], ["#3a6fd8", "#9fd0ff"], ["#e0a030", "#ffe39a"]] as const;
+const TEAM = [["#f07aa8", "#ffc3da"], ["#6f9be8", "#bfdcff"], ["#e8b04a", "#ffe9ae"]] as const;
 const LETTER = ["A", "B", "C"];
 export function ShowFlow() {
   const { s, act, back, home, go } = useGame();
   const [turn, setTurn] = useState(0);
   const [stage, setStage] = useState<"walk" | "marks" | "table">("walk");
   const [coach, setCoach] = useState([0, 1, 2]);
-  const [boys, setBoys] = useState(() => mostly(s.trainees));
+  const [boys, setBoys] = useState(() => (s.last !== undefined && side(s, s.last).length > 3 ? s.last : mostly(s.trainees)));
   const pool = side(s, boys);
   const show = s.show;
   if (!show) return (
@@ -78,11 +78,12 @@ export function ShowFlow() {
       title="Survival show"
       sub="Private, just for your company"
       onBack={back}
-      art={<Art live label="Your trainees" draw={(x, w, h, dpr, t) => { room(x, w, h, "#4a3a78", "#c9b8e8"); lineup(x, cast(pool.slice(0, 9)), w, h, dpr, t, 0, "smile"); }} />}
+      art={<Art live label="Your trainees" draw={(x, w, h, dpr, t) => { room(x, w, h, "#c4b0f5", "#ffd0e6"); lineup(x, cast(pool.slice(0, 9)), w, h, dpr, t, 0, "smile"); }} />}
     >
       {side(s, !boys).length ? <Sides boys={boys} onPick={setBoys} /> : null}
-      <ul className="list-disc space-y-1 rounded-xl bg-panel p-3 pl-7 text-sm">
-        <li>Split your trainees into teams and pick a hit song for each.</li>
+      <ul className="list-disc space-y-1 rounded-2xl bg-panel p-3 pl-7 text-sm">
+        <li>These are the trainees who passed your audition.</li>
+        <li>Split them into teams and pick a hit song for each.</li>
         <li>Send them to coaches for three days.</li>
         <li>Watch them perform, see who works well together, give a heart.</li>
         <li>After three rounds, choose your line-up.</li>
@@ -156,7 +157,7 @@ export function ShowFlow() {
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5 side:grid side:grid-cols-2">
           <Parts parts={t.parts!} />
           <div className="space-y-1.5">
-            <div className="rounded-xl bg-panel p-2 text-sm">
+            <div className="rounded-2xl bg-panel p-2 text-sm">
               {t.sparks.map((p) => <div key={`${p.a}${p.b}`} className="flex justify-between"><span>{who(s, p.a)?.n} and {who(s, p.b)?.n}</span><b className={p.v < 42 ? "text-danger" : p.v >= 60 ? "text-success" : ""}>{p.v >= 60 ? "great" : p.v >= 42 ? "fine" : "clash"} {p.v}</b></div>)}
             </div>
             <p className="text-xs font-bold">Give your heart to one of them</p>
@@ -180,7 +181,7 @@ export function ShowFlow() {
         sub={best.map((b) => `Team ${LETTER[teams.indexOf(b)]} ${b.score}`).join(", ")}
         art={<Art live label="The winning team" draw={(x, w, h, dpr, time) => { room(x, w, h, TEAM[teams.indexOf(best[0]!)]![0], TEAM[teams.indexOf(best[0]!)]![1]); lineup(x, cast(crew(s, best[0]!.ids)), w, h, dpr, time, 0, "smile"); }} />}
       >
-        <p className="rounded-xl bg-panel p-3 text-sm">{show.round < 3 ? "Next round is next week. Mix the teams again to learn who else fits." : "That was the final round. You have seen everyone. Now choose who debuts."}</p>
+        <p className="rounded-2xl bg-panel p-3 text-sm">{show.round < 3 ? "Next round is next week. Mix the teams again to learn who else fits." : "That was the final round. You have seen everyone. Now choose who debuts."}</p>
         {show.round < 3 ? (
           <div className="grid grid-cols-2 gap-1.5">
             <Btn onClick={() => { act((d) => { endRound(d); d.show!.phase = "done"; d.helped |= 1; }); go({ k: "form" }); }}>Finish early</Btn>
@@ -228,14 +229,14 @@ export function Form() {
           const k = i.s.indexOf(Math.max(...i.s));
           return (
             <button key={i.id} type="button" aria-pressed={on} onClick={() => flip(i.id)} className={`flex min-h-0 flex-col overflow-hidden rounded-lg bg-panel ${on ? "ring-3 ring-accent" : ""}`}>
-              <Face d={lookOf(i)} c={on ? "#8ee0a8" : "#d8e6de"} className="min-h-0 w-full flex-1" />
+              <Face d={lookOf(i)} c={on ? "#ff9cc8" : "#f3e6fb"} className="min-h-0 w-full flex-1" />
               <span className="w-full truncate text-center text-[11px] leading-tight font-bold">{i.n}</span>
               <span className="w-full truncate text-center text-[10px] leading-tight text-muted">{STATS[k]} {Math.round(i.s[k]!)}</span>
             </button>
           );
         })}
       </div>
-      <div className="rounded-xl bg-panel p-2">
+      <div className="rounded-2xl bg-panel p-2">
         <Bar n="Balance" v={b.total} tone={b.total < 45 ? "bg-danger" : b.total < 62 ? "bg-warning" : "bg-success"} />
         <p className="mt-1 line-clamp-2 min-h-8 text-xs leading-tight text-muted">{b.notes[0]}</p>
       </div>
@@ -245,7 +246,7 @@ export function Form() {
     <Screen
       title="Name and logo"
       onBack={() => setPage(0)}
-      art={<Art label="Logo and members" draw={(x, w, h, dpr) => { room(x, w, h, "#ffffff", "#f1eef6"); logo(x, d.logo, d.name || "Your group", w / 2, h * 0.2, w * 0.7, h * 0.32); lineup(x, cast(m), w, h, dpr, 0, 0, "smile", 0.97, h * 0.37); }} />}
+      art={<Art label="Logo and members" draw={(x, w, h, dpr) => { room(x, w, h, "#ffffff", "#fbe6f3"); logo(x, d.logo, d.name || "Your group", w / 2, h * 0.2, w * 0.7, h * 0.32); lineup(x, cast(m), w, h, dpr, 0, 0, "smile", 0.97, h * 0.37); }} />}
     >
       <Field label="Group" value={d.name} onChange={(name) => setD({ ...d, name })} onDice={() => setD({ ...d, name: act((x) => pick(x, GROUP_NAMES)) })} max={16} />
       <Field label="Fandom" value={d.fandom} onChange={(fandom) => setD({ ...d, fandom })} onDice={() => setD({ ...d, fandom: act((x) => pick(x, FANDOMS)) })} max={16} />
