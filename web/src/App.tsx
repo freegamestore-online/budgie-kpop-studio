@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { budgie } from "./art/budgie.ts";
 import { stop } from "./audio/synth.ts";
 import { COMPANIES } from "./game/data.ts";
-import { begin, big, reach, type State, won } from "./game/engine.ts";
-import { Audition, Form, ShowFlow } from "./ui/Cast.tsx";
+import { begin, big, reach, renew, type State, won } from "./game/engine.ts";
+import { Audition } from "./ui/Audition.tsx";
+import { Form, ShowFlow } from "./ui/Cast.tsx";
 import { Album, EraPick, Fans, GoodsRoom, Hub, Members, Money, Release } from "./ui/Group.tsx";
 import { DanceRoom, SongRoom, StyleRoom } from "./ui/Make.tsx";
 import { Charts, Goals, Groups, Home, Person, Rooms, Trainees, Wall } from "./ui/Studio.tsx";
@@ -14,7 +15,7 @@ const KEY = "budgie-kpop-studio";
 function load(): State | null {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
-    return s?.v === 1 && Array.isArray(s.groups) ? s : null;
+    return s?.v === 1 && Array.isArray(s.groups) ? renew(s) : null;
   } catch {
     return null;
   }
@@ -42,7 +43,7 @@ export default function App() {
           onRestart={() => setAsking(true)}
           rules={
             <div className="space-y-3">
-              <p>You run a K-pop company. Hold auditions, sign trainees and find out who works well together in your own survival show.</p>
+              <p>You run a K-pop company. Each group is all girls or all boys. At an audition everyone says hello, then sings, then dances. Give stars, choose who gets in and find out who works well together in your own survival show.</p>
               <p>Form groups of 2 to 12, name them and their fans, then make the song, the dance, the outfits, the album and the goods. Run up to six groups at once.</p>
               <p>The public scores every release out of 100: balance and teamwork 30, performance 25, song 20, styling 15, choreography 10. You always see why.</p>
               <p>A good score brings fans and money. Under 45, or with an empty purse, that group goes bankrupt and its members are trainees again. The other groups carry on.</p>
@@ -58,13 +59,13 @@ export default function App() {
                 </a>
                 .
               </p>
-              <p>Every person, group, company and song here is invented. All art and music is made by the game itself. The fans are robots, and your letters never leave this device.</p>
+              <p>Every person, group, company and song here is invented. All art and music is made by the game itself. The singing voices are built from the free Flite research voices, and "Twinkle, Twinkle" is a song from 1806 that anyone may sing. The fans are robots, and your letters never leave this device.</p>
             </div>
           }
         />
       }
     >
-      {s ? <Desk s={s} setS={setS} /> : <Welcome onStart={(name) => setS(begin(name, Date.now() | 0))} />}
+      {s ? <Desk s={s} setS={setS} /> : <Welcome onStart={(name, boys) => setS(begin(name, Date.now() | 0, boys))} />}
       <GameConfirm
         open={asking}
         title="Start over?"
@@ -83,13 +84,16 @@ export default function App() {
   );
 }
 
-function Welcome({ onStart }: { onStart: (name: string) => void }) {
+function Welcome({ onStart }: { onStart: (name: string, boys: boolean) => void }) {
   const [name, setName] = useState(COMPANIES[0]!);
   const at = useRef(0);
   return (
     <Screen title="Name your company" sub="You are the producer. Kiwi the budgie is your manager." art={<Art live label="Kiwi the budgie, your manager" draw={(x, w, h, _d, t) => { room(x, w, h, "#8ecab0", "#f4efe4"); budgie(x, w / 2, h * 0.56, Math.min(w * 0.42, h * 0.36), t); }} />}>
       <Field label="Company" value={name} max={24} onChange={setName} onDice={() => setName(COMPANIES[++at.current % COMPANIES.length]!)} />
-      <Btn kind="main" className="min-h-14!" off={!name.trim()} onClick={() => onStart(name.trim())}>Open the studio</Btn>
+      <p className="px-1 text-center text-sm font-bold">What is your first group?</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {[false, true].map((b) => <Btn key={String(b)} kind="main" className="min-h-14!" off={!name.trim()} onClick={() => onStart(name.trim(), b)}>{b ? "Boy group" : "Girl group"}</Btn>)}
+      </div>
     </Screen>
   );
 }
@@ -97,7 +101,7 @@ function Welcome({ onStart }: { onStart: (name: string) => void }) {
 function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
   const { muted } = useSound();
   const [tab, setTab] = useState(0);
-  const [stack, setStack] = useState<View[]>([]);
+  const [stack, setStack] = useState<View[]>(() => (s.hall ? [{ k: "audition" }] : []));
   const [toast, setToast] = useState<string>();
   const told = useRef(false);
   const now = useRef(s);
@@ -135,7 +139,7 @@ function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
   const v = stack.at(-1);
   if (s.over) return (
     <Screen title={`${s.company} has closed`} sub={`You kept it open for ${s.week} weeks`} art={<Art live label="Kiwi the budgie looks sad" draw={(x, w, h, _d, t) => { room(x, w, h, "#7d8796", "#c3c6cd"); budgie(x, w / 2, h * 0.56, Math.min(w * 0.42, h * 0.36), t * 0.3, true); }} />}>
-      <p className="rounded-xl bg-panel p-3 text-sm">The company ran out of money. It happens to real ones too. Test voices first, watch the balance meter and only release when your team thinks it can work.</p>
+      <p className="rounded-xl bg-panel p-3 text-sm">The company ran out of money. It happens to real ones too. Listen well at auditions, watch the balance meter and only release when your team thinks it can work.</p>
       <Btn kind="main" onClick={() => setS(null)}>Start a new company</Btn>
     </Screen>
   );

@@ -2,16 +2,20 @@ import { useState } from "react";
 import { logo } from "../art/goods.ts";
 import { lineup } from "../art/stage.ts";
 import { GENRES, PLANS, ROOMS, STATS, TRAITS } from "../game/data.ts";
-import { AUDITION, big, build, type Digest, FLOP, GOALS, type Group, hold, MAX_GROUPS, MAX_TRAINEES, release, roomCost, type State, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
+import { big, build, type Digest, FLOP, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Face, room, Screen, useGame, type View } from "./kit.tsx";
 
+/** How many trainees could stand in one group: girls or boys, whichever is more. */
+const ready = (s: State) => Math.max(side(s, true).length, side(s, false).length);
 /** What to do next, so nobody has to guess. */
 function advice(s: State): { t: string; d: string; v?: View } {
   const g = s.groups.find((x) => !x.era.result);
+  const most = ready(s);
+  if (s.hall) return { t: "Back to the audition room", d: `${["Meeting everyone", "Singing", "Dancing", "Choosing who gets in"][s.hall.step]}${s.hall.step < 3 ? `, ${s.audition.length - s.hall.at} to go` : ""}`, v: { k: "audition" } };
   if (s.show && s.show.phase !== "wait" && s.show.phase !== "done") return { t: "Continue the survival show", d: `Round ${s.show.round} of 3`, v: { k: "show" } };
   if (!s.groups.length) {
     if (s.show?.phase === "done") return { t: "Pick your line-up", d: "You have seen them all on stage", v: { k: "form" } };
-    if (s.trainees.length < 5) return { t: "Hold auditions", d: `${s.trainees.length} trainees so far. Sign at least 5.`, v: { k: "audition" } };
+    if (most < 5) return { t: "Hold auditions", d: `${most} trainees so far. Sign at least 5.`, v: { k: "audition" } };
     if (s.show?.phase === "wait") return { t: "Go to next week", d: `Round ${s.show.round} of the show starts then` };
     return s.past.length ? { t: "Form a new group", d: "Your trainees are ready to try again", v: { k: "form" } } : { t: "Run a survival show", d: "Find out who works well together", v: { k: "show" } };
   }
@@ -19,7 +23,7 @@ function advice(s: State): { t: string; d: string; v?: View } {
   if (g) return { t: `Get ${g.name} ready`, d: "Song, dance, style, then release", v: { k: "group", id: g.id } };
   const old = s.groups.find((x) => s.week - (x.era.result?.week ?? 0) >= 4);
   if (old) return { t: `Start a new era for ${old.name}`, d: "Fans are ready for something new", v: { k: "era", id: old.id } };
-  if (s.groups.length < 2 && s.trainees.length >= 4) return { t: "Form a second group", d: "A company can run several at once", v: { k: "form" } };
+  if (s.groups.length < 2 && most >= 4) return { t: "Form a second group", d: "A company can run several at once", v: { k: "form" } };
   return { t: "Go to next week", d: "Plans run and money comes in" };
 }
 
@@ -56,7 +60,7 @@ export function Home() {
               lineup(x, cast(people, g?.era.fits), w, h, dpr, t, 0, "smile", g ? 0.96 : 0.92, g ? h * 0.25 : 0);
             }}
           />
-          {people.length ? null : <p className="absolute inset-x-6 top-1/3 rounded-2xl bg-paper p-4 text-center text-sm font-bold">The studio is quiet. Twelve people are waiting to audition.</p>}
+          {people.length ? null : <p className="absolute inset-x-6 top-1/3 rounded-2xl bg-paper p-4 text-center text-sm font-bold">The studio is quiet. {s.hall ? `${s.audition.length} people are in the audition room.` : `Hold an audition and ${LINE} people will come.`}</p>}
           {s.groups.length > 1 ? <Btn onClick={() => setAt(at + 1)} className="absolute right-2 bottom-2" label="Show next group">Next group ›</Btn> : null}
         </>
       }
@@ -79,24 +83,16 @@ export function Home() {
 }
 
 export function Trainees() {
-  const { s, act, go } = useGame();
-  const [ask, setAsk] = useState(false);
+  const { s, go } = useGame();
   const show = s.show;
   const label = !show ? "Survival show" : show.phase === "wait" ? "Show: next week" : show.phase === "done" ? "Show is over" : "Continue show";
   return (
     <Screen title="Trainees" sub={`${s.trainees.length} of ${MAX_TRAINEES} places used`}>
       <div className="grid grid-cols-3 gap-1.5">
-        <Btn kind="main" onClick={() => (s.audition.length ? go({ k: "audition" }) : setAsk(true))}>Auditions</Btn>
-        <Btn kind="main" off={!!show && (show.phase === "wait" || show.phase === "done") ? true : !show && s.trainees.length < 4} onClick={() => go({ k: "show" })}>{label}</Btn>
-        <Btn kind="main" off={s.trainees.length < 2 || s.groups.length >= MAX_GROUPS} onClick={() => go({ k: "form" })}>New group</Btn>
+        <Btn kind="main" onClick={() => go({ k: "audition" })}>Auditions</Btn>
+        <Btn kind="main" off={!!show && (show.phase === "wait" || show.phase === "done") ? true : !show && ready(s) < 4} onClick={() => go({ k: "show" })}>{label}</Btn>
+        <Btn kind="main" off={ready(s) < 2 || s.groups.length >= MAX_GROUPS} onClick={() => go({ k: "form" })}>New group</Btn>
       </div>
-      {ask ? (
-        <div className="flex items-center gap-2 rounded-xl bg-panel p-2 text-sm">
-          <span className="flex-1">Invite 12 new people for {won(AUDITION)}?</span>
-          <Btn onClick={() => setAsk(false)}>Not now</Btn>
-          <Btn kind="main" off={s.cash < AUDITION} onClick={() => { act((d) => hold(d)); go({ k: "audition" }); }}>Invite</Btn>
-        </div>
-      ) : null}
       {s.trainees.length ? (
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-1.5 side:grid-cols-8">
           {s.trainees.map((i) => (
@@ -152,7 +148,7 @@ export function Groups() {
           ))}
         </div>
       ) : <p className="m-auto max-w-xs text-center text-muted">No groups yet. Sign some trainees, then form your first one. You can run up to {MAX_GROUPS} at the same time.</p>}
-      <Btn kind="main" off={s.trainees.length < 2 || s.groups.length >= MAX_GROUPS} onClick={() => go({ k: "form" })}>New group</Btn>
+      <Btn kind="main" off={ready(s) < 2 || s.groups.length >= MAX_GROUPS} onClick={() => go({ k: "form" })}>New group</Btn>
     </Screen>
   );
 }

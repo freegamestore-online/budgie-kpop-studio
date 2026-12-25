@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
-import { GROUP_NAMES } from "../game/data.ts";
-import { AUDITION, begin, draft, drop, FLOP, fold, form, hold, letter, MAX_TRAINEES, nextEra, SIZE, sign, START, type State, wait, week } from "../game/engine.ts";
+import { damaged, TUNES, voicesOk } from "../audio/sing.ts";
+import { answer, ASK, GROUP_NAMES } from "../game/data.ts";
+import { AUDITION, begin, callNext, draft, drop, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, rate, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
 
 /** A company with `n` trainees and plenty of money. */
 function company(n: number, seed = 7): State {
@@ -19,7 +20,7 @@ function group(s: State, n: number) {
 test("a new company has money and people waiting to audition", () => {
   const s = begin("Test House", 1);
   expect(s.cash).toBe(START);
-  expect(s.audition).toHaveLength(12);
+  expect(s.audition).toHaveLength(LINE);
   expect(AUDITION).toBeLessThan(START);
 });
 
@@ -73,4 +74,90 @@ test("a new era waits three weeks, and a promised date is remembered", () => {
 
 test("ready-made group names are all different", () => {
   expect(new Set(GROUP_NAMES).size).toBe(GROUP_NAMES.length);
+});
+
+test("an audition is all girls or all boys, aged 15 to 19", () => {
+  for (const boys of [false, true]) for (let k = 0; k < 30; k++) {
+    const s = begin("Test House", k * 13 + 1, boys);
+    expect(s.audition).toHaveLength(LINE);
+    for (const i of s.audition) {
+      expect(i.man).toBe(boys);
+      expect(i.age).toBeGreaterThanOrEqual(15);
+      expect(i.age).toBeLessThanOrEqual(19);
+      ASK.forEach((_, q) => expect(answer(i, q)).toMatch(/^[A-Z].+\.$|[!.]$/));
+    }
+  }
+});
+
+test("everyone says hello, then everyone sings, then everyone dances, then you choose", () => {
+  const s = begin("Test House", 5);
+  const steps: number[] = [];
+  while (s.hall!.step < 3) {
+    steps.push(s.hall!.step);
+    callNext(s);
+  }
+  expect(steps).toEqual([0, 1, 2].flatMap((v) => Array(LINE).fill(v)));
+  rate(s, s.audition[3]!.id, 1, 4);
+  const ids = s.audition.slice(0, 5).map((i) => i.id);
+  finish(s, ids);
+  expect(s.trainees.map((i) => i.id)).toEqual(ids);
+  expect(s.audition).toHaveLength(0);
+  expect(s.hall).toBeUndefined();
+});
+
+test("the show and the line-ups never mix girls and boys", () => {
+  const s = company(7);
+  hold(s, true, true);
+  finish(s, s.audition.slice(0, 5).map((i) => i.id));
+  expect(form(s, { ...draft(s), ids: [side(s, true)[0]!.id, side(s, false)[0]!.id] })).toBeUndefined();
+  for (const boys of [true, false]) {
+    expect(new Set(suggest(s, 4, boys).map((id) => s.trainees.find((i) => i.id === id)!.man))).toEqual(new Set([boys]));
+    s.show = undefined;
+    expect(openShow(s, boys)).toBe(true);
+    const ids = s.show!.teams.flatMap((t) => t.ids);
+    expect(ids).toHaveLength(side(s, boys).length);
+    expect(ids.every((id) => s.trainees.find((i) => i.id === id)!.man === boys)).toBe(true);
+  }
+  expect(form(s, { ...draft(s), ids: side(s, true).map((i) => i.id) })?.members).toHaveLength(5);
+});
+
+test("a save from the first version still opens, with its mixed group kept", () => {
+  const s = company(6);
+  hold(s, true, true);
+  finish(s, s.audition.slice(0, 6).map((i) => i.id));
+  const g = group(s, 4)!;
+  // The first version mixed everyone and had no audition room
+  const extra = side(s, true)[0]!;
+  g.members.push(extra.id);
+  s.signed.push(extra);
+  s.trainees = s.trainees.filter((i) => i !== extra);
+  s.signed[0]!.age = 23;
+  hold(s, true);
+  s.hall = undefined;
+  s.show = { round: 1, phase: "teams", day: 1, points: {}, next: s.week, teams: [{ ids: s.trainees.map((i) => i.id), song: 0, learn: [0, 0, 0, 0], mood: 60, log: "" }] } as unknown as State["show"];
+  const cash = s.cash;
+  renew(s);
+  expect(g.members).toHaveLength(5);
+  expect(s.signed[0]!.age).toBe(19);
+  expect(s.audition).toHaveLength(0);
+  expect(s.cash).toBe(cash + AUDITION);
+  expect(s.show!.teams.length).toBeGreaterThan(1);
+  expect(new Set(s.show!.teams.flatMap((t) => t.ids).map((id) => s.trainees.find((i) => i.id === id)!.man)).size).toBe(1);
+  week(s);
+  expect(s.groups).toContain(g);
+});
+
+test("the singing voices are whole and every word has a note", () => {
+  expect(voicesOk()).toBe(true);
+  expect(damaged).toEqual([]);
+  for (const t of TUNES) for (const l of t.lines) expect(l.w).toHaveLength(l.n.length);
+});
+
+test("the house choreographer always fills all four parts of a dance", () => {
+  for (let k = 0; k < 40; k++) {
+    const s = company(6, k + 1);
+    const g = group(s, 4)!;
+    helpDance(s, g);
+    expect(new Set(g.era.moves).size).toBe(4);
+  }
 });
