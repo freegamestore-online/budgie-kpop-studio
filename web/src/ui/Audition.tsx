@@ -28,8 +28,10 @@ function hint(i: Idol, step: number): string {
 export function Audition() {
   const { s } = useGame();
   const h = s.hall;
+  // Kept here, so talking to someone again doesn't undo your choices
+  const [ids, setIds] = useState<number[]>([]);
   if (!h || !s.audition.length) return <Invite />;
-  if (h.step === 3) return h.see === undefined ? <Board /> : <Room key={`again${h.see}`} who={h.see} />;
+  if (h.step === 3) return h.see === undefined ? <Board ids={ids} setIds={setIds} /> : <Room key={`again${h.see}`} who={h.see} />;
   return <Room key={h.step} />;
 }
 
@@ -217,10 +219,9 @@ function Room({ who }: { who?: number }) {
 }
 
 /** Everyone's picture with your stars, where you decide who goes into the show. */
-function Board() {
+function Board({ ids, setIds }: { ids: number[]; setIds: (v: number[]) => void }) {
   const { s, act, back, go } = useGame();
   const h = s.hall!;
-  const [ids, setIds] = useState<number[]>([]);
   const [last, setLast] = useState<number>();
   const list = [...s.audition].sort((a, b) => rated(s, b.id) - rated(s, a.id));
   const i = list.find((p) => p.id === last);
