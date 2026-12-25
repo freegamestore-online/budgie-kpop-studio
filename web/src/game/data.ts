@@ -45,7 +45,7 @@ export const GENRES: Genre[] = [
 export type Concept = { n: string; d: string; genres: number[]; feel: Feel; cols: [string, string, string][]; tops: number[]; coats: number[]; bottoms: number[]; accs: number[] };
 export const CONCEPTS: Concept[] = [
   { n: "Fresh", d: "School festival, blue skies", genres: [0, 3], feel: "cute", cols: [["#8fd3f4", "#ffffff", "#ffd86b"], ["#a8e6b0", "#fffbe8", "#ff9f8a"]], tops: [0, 1, 5], coats: [0, 5, 2], bottoms: [2, 1], accs: [0, 5, 7] },
-  { n: "Dark", d: "Leather, chains, midnight", genres: [1, 4], feel: "power", cols: [["#1d1a24", "#6d1430", "#c9c4d4"], ["#24202e", "#3a2f5a", "#d9d4e6"]], tops: [2, 0, 6], coats: [3, 4], bottoms: [0, 4], accs: [6, 7, 0] },
+  { n: "Dark", d: "Midnight city, silver stars", genres: [1, 4], feel: "power", cols: [["#1d1a24", "#6d1430", "#c9c4d4"], ["#24202e", "#3a2f5a", "#d9d4e6"]], tops: [2, 0, 6], coats: [3, 4], bottoms: [0, 4], accs: [6, 7, 0] },
   { n: "Retro", d: "Roller discos and cassettes", genres: [2, 3], feel: "cool", cols: [["#ff8a5c", "#2f6f73", "#ffe2a8"], ["#e0517a", "#3b4a8c", "#ffd86b"]], tops: [5, 7, 1], coats: [2, 5], bottoms: [1, 5, 2], accs: [3, 8, 4] },
   { n: "Cyber", d: "Neon city in the rain", genres: [1, 2, 3], feel: "power", cols: [["#2b2f4a", "#39e0d0", "#ff4fa0"], ["#e6ecf5", "#5a6cff", "#1b1f33"]], tops: [6, 2, 3], coats: [3, 0], bottoms: [4, 0], accs: [6, 4, 3] },
   { n: "Street", d: "Baggy fits and spray paint", genres: [4, 1], feel: "cool", cols: [["#f2b134", "#20242e", "#f5f2ea"], ["#4f9d69", "#2a2a30", "#f3efe4"]], tops: [3, 0, 7], coats: [2, 5, 0], bottoms: [1, 4, 5], accs: [2, 8, 3] },
@@ -103,3 +103,28 @@ export const LETTERS = [
   { n: "Behind the scenes", text: "Hi {fandom}! Today {member} laughed so hard in practice that we had to stop the music." },
   { n: "Get well soon", text: "{fandom}, please charge your batteries, drink some oil and sleep early. We will be here." },
 ];
+
+// ---------- the audition room ----------
+export const HELLO = ["Hello! My name is {n}. I'm {a} years old.", "Hi, I'm {n} and I'm {a}. Thank you for seeing me today!", "Good morning! I'm {n}, {a} years old. I'm a little nervous.", "Nice to meet you! I'm {n}. I'm {a}, and I practised all week."];
+export const HOMES: Record<string, string[]> = {
+  Korea: ["Busan, right by the sea", "Daegu, where summers are very hot", "Jeju. My family grows tangerines", "Incheon. I took the train here at six", "Gwangju. My whole class said good luck", "Daejeon, but I love visiting Seoul"],
+  Japan: ["Osaka, so I talk a lot", "Fukuoka. The noodles there are the best", "Sapporo. I learned to ski before I could sing", "Nagoya. I came with my big sister", "Kyoto, near a very old bridge"],
+  China: ["Chengdu. Yes, I have seen the pandas", "Harbin, where we build castles out of ice", "Xiamen. I miss the island already", "Hangzhou, next to the lake"],
+  Thailand: ["Chiang Mai, up in the hills", "Bangkok. I dance in the park there every Sunday", "Phuket. I can swim better than I can walk"],
+};
+/** What you can ask. Each person always gives the same answer. */
+export const ASK: { q: string; a: string[] }[] = [
+  { q: "Where from?", a: [] },
+  { q: "Why an idol?", a: ["I saw a concert when I was seven and I never stopped singing.", "Music got me through hard weeks. I want to do that for someone.", "On stage I'm not shy any more. I want to feel that every day.", "My grandma says my singing makes the plants grow.", "I want to work hard at one thing with people who love it too.", "I made up a dance for my school and everyone joined in."] },
+  { q: "Training?", a: ["Two years of singing lessons, every Saturday.", "I learned from videos in my room for a year.", "Four years at a dance school. I still stretch every morning.", "I sang in a choir, so I like harmonies.", "Only six months, but I practise every single day.", "I play the piano, and I started dancing last spring."] },
+  { q: "Hobbies?", a: ["I bake bread. It is not always round.", "Drawing comics about my cat.", "Football with my cousins.", "I collect stickers and old cassettes.", "Puzzles. The bigger the better.", "Taking photos of clouds.", "I write songs about snacks."] },
+  { q: "In a team?", a: ["I tell jokes when everyone is tired.", "I stay until every step is right.", "Show me once and I can copy it.", "I get louder when the lights go on.", "I'm quiet at first. Give me a week!", "When friends argue, I help them talk.", "I'm always writing little melodies for us.", "I like putting outfits together for everyone."] },
+  { q: "Your dream?", a: ["To hear a whole hall sing one of our songs.", "To make my family proud on a big stage.", "To stand in a circle with my group and say we did it.", "To write a song people hum on the bus.", "To perform in my home town one day."] },
+];
+export const answer = (i: { id: number; from: string; trait: number }, q: number): string => {
+  const at = (l: string[]) => l[(i.id * 7 + q * 3) % l.length]!;
+  if (q === 4) return ASK[4]!.a[i.trait]!;
+  if (q) return at(ASK[q]!.a);
+  const far = i.from.split("raised in ")[1];
+  return far ? `I was born in Seoul, but I grew up in ${far}.` : `I'm from ${at(HOMES[i.from]!)}.`;
+};
