@@ -135,7 +135,7 @@ function tube(len: number, ws: readonly number[], cap = true): Path2D {
 
 type Part = { img: HTMLCanvasElement; ox: number; oy: number };
 const HEAD_Y = -581;
-const HS = 0.92;
+const HS = 1;
 const ARM = 98;
 const FORE = 88;
 const THIGH = 160;
@@ -156,8 +156,8 @@ export class Doll {
     this.s = s;
     this.k = { ...look, hair: f.hair, hairC: f.hairC, tipC: f.tipC, lip: f.lip, shadow: f.shadow, gem: f.gem };
     const part = this.part.bind(this);
-    part("back", -110, -100, 110, 180, (x) => backHair(x, this.k));
-    part("lock", -110, -100, 110, 180, (x) => frontHair(x, this.k));
+    part("back", -120, -100, 120, 190, (x) => backHair(x, this.k));
+    part("lock", -110, -100, 110, 200, (x) => frontHair(x, this.k));
     part("torso", -130, -575, 130, -90, (x) => this.torso(x));
     part("tail", -130, -520, 130, -60, (x) => this.tail(x));
     part("arm", -30, -26, 30, 130, (x) => this.arm(x));
@@ -639,25 +639,25 @@ export class Doll {
     if (f.shoes === 2) puff(x, 0, SHIN + 6, 7, 2, "#e6cf8a", 1);
   }
 
-  private put(x: C2, name: string, px: number, py: number, deg = 0, flip = 1, z = 1) {
+  private put(x: C2, name: string, px: number, py: number, deg = 0, flip = 1, z = 1, zy = z) {
     const q = this.p[name]!;
     x.save();
     x.translate(px, py);
     x.rotate((deg * Math.PI) / 180);
-    x.scale(flip * z, z);
+    x.scale(flip * z, zy);
     x.drawImage(q.img, q.ox, q.oy, q.img.width / this.s, q.img.height / this.s);
     x.restore();
   }
   private leg(x: C2, m: number, hx: number, hy: number, fx: number, fy: number): Pt {
+    // Seen from the front, a bending knee comes towards you: the leg stays in line and looks shorter, never splayed.
     const [dx, dy] = [fx - hx, fy - hy];
-    const d = Math.min(THIGH + SHIN - 0.5, Math.hypot(dx, dy));
-    const base = Math.atan2(dx, dy);
-    const bend = Math.acos(Math.max(-1, Math.min(1, (THIGH * THIGH + d * d - SHIN * SHIN) / (2 * THIGH * d)))) * m;
-    const a = base + bend;
-    const [kx, ky] = [hx + Math.sin(a) * THIGH, hy + Math.cos(a) * THIGH];
+    const d = Math.max(150, Math.hypot(dx, dy));
+    const z = d / (THIGH + SHIN);
+    const a = Math.atan2(dx, dy) + m * 0.012;
+    const [kx, ky] = [hx + Math.sin(a) * THIGH * z, hy + Math.cos(a) * THIGH * z];
     const b = Math.atan2(fx - kx, fy - ky);
-    this.put(x, "shin", kx, ky, (-b * 180) / Math.PI, m);
-    this.put(x, "thigh", hx, hy, (-a * 180) / Math.PI, m);
+    this.put(x, "shin", kx, ky, (-b * 180) / Math.PI, m, 1, z);
+    this.put(x, "thigh", hx, hy, (-a * 180) / Math.PI, m, 1, z);
     return [kx, ky];
   }
   /** Draw standing at (0,0) with the feet on the ground, one unit to a pixel before the caller's own scaling. */
