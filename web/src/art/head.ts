@@ -20,7 +20,7 @@ export type Mood = "calm" | "smile" | "sing" | "wink" | "blink" | "sad";
 
 export const SKINS = ["#fbe3d4", "#f6d4bd", "#efc4a5", "#e0ab87", "#c98d68"];
 export const HAIRS = [
-  "Long and straight", "Full fringe", "Loose waves", "High ponytail", "Twin tails", "Bob", "Princess cut", "Space buns",
+  "Long and straight", "Full fringe", "Loose waves", "High ponytail", "Twin tails", "Airy fringe", "Princess cut", "Space buns",
   "Comma fringe", "Soft two block", "Middle part", "Wolf cut", "Swept back", "Soft perm", "Pixie", "Side braid",
 ];
 
@@ -109,7 +109,6 @@ function mass(x: C2, h: Hair, p: Path2D, top: number, bottom: number, seed: numb
 const BACK: Record<string, Pt[]> = {
   long: [[0, -66], [27, -60], [45, -40], [51, -8], [52, 40], [54, 90], [51, 138], [42, 160], [30, 152], [18, 163], [6, 156]],
   waves: [[0, -67], [30, -61], [49, -40], [55, -6], [54, 30], [63, 62], [58, 92], [66, 122], [56, 150], [42, 146], [30, 160], [14, 150]],
-  bob: [[0, -66], [28, -61], [47, -40], [53, -8], [55, 26], [54, 50], [44, 62], [26, 62], [10, 58]],
   half: [[0, -66], [27, -60], [44, -40], [49, -8], [49, 30], [44, 60], [30, 72], [12, 66]],
   short: [[0, -66], [27, -61], [42, -42], [45, -16], [43, 4], [38, 20], [30, 32], [14, 36]],
   wolf: [[0, -69], [30, -63], [48, -42], [53, -12], [50, 14], [56, 36], [47, 48], [51, 74], [38, 70], [32, 90], [18, 78]],
@@ -123,9 +122,9 @@ const STYLES: Style[] = [
   { back: "waves", front: "side", wave: 5 },
   { back: "up", front: "wisps", extra: "pony" },
   { back: "up", front: "full", extra: "twin" },
-  { back: "bob", front: "airy" },
+  { back: "waves", front: "airy", wave: 2 },
   { back: "long", front: "hime" },
-  { back: "up", front: "wisps", extra: "buns" },
+  { back: "long", front: "wisps", extra: "buns" },
   { back: "short", front: "comma" },
   { back: "short", front: "bowl" },
   { back: "short", front: "part" },
@@ -141,12 +140,12 @@ export function backHair(x: C2, k: Look) {
   const h = tones(k.hairC, k.tipC);
   const s = STYLES[k.hair] ?? STYLES[0]!;
   if (s.extra === "pony") {
-    for (const [x1, y1, w, b] of [[58, 100, 30, -34], [44, 128, 32, -30], [30, 120, 26, -18]] as const) lock(x, h, 6, -62, x1, y1, w, b, 0.12);
+    for (const [x1, y1, w, b] of [[66, 128, 32, -40], [54, 170, 36, -36], [38, 160, 30, -22]] as const) lock(x, h, 6, -62, x1, y1, w, b, 0.12);
     puff(x, 34, -30, 14, 26, h.gloss, 0.3);
   }
   if (s.extra === "twin") {
     for (const m of [-1, 1]) {
-      for (const [x1, y1, w, b] of [[92, 104, 26, -30], [74, 134, 28, -30], [60, 112, 22, -18]] as const) lock(x, h, 40 * m, -40, x1 * m, y1, w, b * m, 0.08);
+      for (const [x1, y1, w, b] of [[84, 124, 27, -34], [70, 164, 30, -32], [56, 140, 24, -20]] as const) lock(x, h, 40 * m, -40, x1 * m, y1, w, b * m, 0.08);
       puff(x, 66 * m, -8, 10, 22, h.gloss, 0.32);
     }
   }
@@ -182,27 +181,27 @@ export function frontHair(x: C2, k: Look) {
       lock(x, h, 40 * m, 12, (32 - w) * m, 134, 13, (5 + w * 2) * m, 0.02);
     }
   }
-  if (s.extra === "braid") {
-    for (let i = 0; i < 9; i++) {
-      const y = 40 + i * 12;
-      const xx = -40 + Math.sin(i * 0.35) * 5;
-      for (const m of [-1, 1]) lock(x, h, xx + 8 * m, y - 9, xx - 3 * m, y + 11, 11 - i * 0.5, 4 * m, m < 0 ? 0.15 : 0);
+  if (s.extra === "braid") for (const side of [-1, 1]) {
+    for (let i = 0; i < 11; i++) {
+      const y = 38 + i * 12;
+      const xx = (41 - Math.sin(i * 0.3) * 6) * side;
+      for (const m of [-1, 1]) lock(x, h, xx + 8 * m, y - 9, xx - 3 * m, y + 11, 11.5 - i * 0.42, 4 * m, m < 0 ? 0.15 : 0);
     }
-    lock(x, h, -39, 146, -36, 170, 9, 2);
+    lock(x, h, 36 * side, 164, 34 * side, 186, 9, 2);
   }
 }
 
 const FACES: { jaw: number; chin: number; cheek: number }[] = [
-  { jaw: 25, chin: 57, cheek: 36.5 },
-  { jaw: 23, chin: 59, cheek: 35.5 },
-  { jaw: 27, chin: 55.5, cheek: 37.5 },
-  { jaw: 24.5, chin: 60, cheek: 36 },
+  { jaw: 25, chin: 53.5, cheek: 36.5 },
+  { jaw: 23.5, chin: 55, cheek: 35.5 },
+  { jaw: 26.5, chin: 52.5, cheek: 37.5 },
+  { jaw: 24.5, chin: 55.5, cheek: 36 },
 ];
 export function faceShape(k: Look): Path2D {
   const f = FACES[k.face % FACES.length]!;
-  const j = f.jaw + (k.man ? 2.4 : 0);
-  const c = f.chin + (k.man ? 2.5 : 0);
-  return both([[0, -54], [22, -50], [35, -32], [f.cheek + 0.6, -8], [f.cheek, 12], [f.cheek - 4.5, 27], [j, 40], [j * 0.6, c - 6.5], [j * 0.27, c - 1], [0, c]]);
+  const j = f.jaw + (k.man ? 1.6 : 0);
+  const c = f.chin + (k.man ? 1.5 : 0);
+  return both([[0, -54], [22, -50], [35, -32], [f.cheek + 0.6, -8], [f.cheek, 12], [f.cheek - 3.8, 26], [j, 38], [j * 0.6, c - 5.5], [j * 0.27, c - 1], [0, c]]);
 }
 
 type Eye = { w: number; h: number; tilt: number; lid: number };
@@ -216,10 +215,10 @@ const EYES: Eye[] = [
 
 function eye(x: C2, k: Look, m: number, mood: Mood, skin: string) {
   const e = EYES[k.eye % EYES.length]!;
-  const h = e.h * (k.man ? 0.86 : 1) * (mood === "smile" ? 0.86 : mood === "sad" ? 0.9 : 1);
-  const w = e.w;
-  const cx = 18 * m;
-  const cy = 8.5;
+  const h = e.h * (k.man ? 1.02 : 1.2) * (mood === "smile" ? 0.86 : mood === "sad" ? 0.9 : 1);
+  const w = e.w * (k.man ? 1.04 : 1.12);
+  const cx = 18.2 * m;
+  const cy = 10;
   const shut = mood === "blink" || (mood === "wink" && m > 0);
   const lash = dark(mix(k.hairC, "#2b1a22", 0.8), 0.35);
   // Work in a frame where +x points to the outer corner.
@@ -300,7 +299,7 @@ function eye(x: C2, k: Look, m: number, mood: Mood, skin: string) {
     x.strokeStyle = lash;
     x.lineCap = "round";
     x.lineWidth = 0.6;
-    for (const [a, l] of [[0.35, 2], [0.6, 2.5], [0.82, 2.9]] as const) {
+    for (const [a, l] of [[0.68, 1.6], [0.84, 2.2]] as const) {
       const [sx, sy] = [w * (a * 1.6 - 0.55), -h * (1.18 - (a - 0.3) * 0.9)];
       x.beginPath();
       x.moveTo(...p(sx, sy));
@@ -321,7 +320,7 @@ function eye(x: C2, k: Look, m: number, mood: Mood, skin: string) {
 }
 
 function mouth(x: C2, k: Look, mood: Mood, skin: string) {
-  const y = 39.5;
+  const y = 38.6;
   const lip = k.man ? mix(k.lip, skin, 0.45) : k.lip;
   const w = mood === "smile" || mood === "wink" ? 9.6 : 7.4;
   const up = mood === "smile" || mood === "wink" ? 2.2 : mood === "sad" ? -2 : 0.5;
@@ -411,10 +410,10 @@ export function head(x: C2, k: Look, mood: Mood = "calm") {
   // Turning planes: far cheek, jaw and temples fall into shade, near cheek catches light.
   puff(x, 38, 26, 22, 34, dark(warm, 0.14), 0.62);
   puff(x, -40, 30, 14, 30, dark(warm, 0.12), 0.42);
-  puff(x, 0, 63, 26, 9, dark(warm, 0.1), 0.4);
+  puff(x, 0, 59, 26, 9, dark(warm, 0.1), 0.4);
   puff(x, -20, 21, 11, 8, "#ffffff", 0.3);
   puff(x, 0, -22, 26, 15, "#ffffff", 0.18);
-  for (const m of [-1, 1]) puff(x, 21 * m, 23.5, 11, 6.5, "#f2707a", k.man ? 0.13 : 0.3);
+  for (const m of [-1, 1]) puff(x, 22 * m, 25, 11.5, 6.5, "#f2707a", k.man ? 0.13 : 0.3);
   // Shade cast by the hair
   x.fillStyle = lin(x, 0, -46, 0, s.front === "swept" ? -22 : 2, [[0, alpha(dark(warm, 0.35), 0.75)], [1, alpha(dark(warm, 0.25), 0)]]);
   x.fillRect(-50, -60, 100, 64);
@@ -477,9 +476,9 @@ function fringe(x: C2, h: Hair, s: Style) {
   const L = (a: number, b: number, c: number, d: number, w: number, bend: number, sh = 0) => lock(x, h, a, b, c, d, w, bend, sh);
   const top = s.front === "swept" ? -76 : s.back === "wolf" || s.front === "perm" ? -70 : -66.5;
   const part = s.front === "side" ? -14 : s.front === "comma" ? 15 : s.front === "airy" ? 6 : 0;
-  const side = s.back === "bob" || s.back === "wolf" ? 48 : 45;
+  const side = s.back === "wolf" ? 48 : 45;
   const low = s.back === "short" || s.back === "up" ? 2 : 12;
-  const line = s.front === "swept" ? -33 : -35;
+  const line = s.front === "swept" ? -33 : -31;
   const cap = curve([
     [0, top], [27, top + 5], [side - 3, -42], [side, -12], [side - 3, low], [37.5, low - 4],
     [35, -16], [26, line + 6], [12 + part * 0.4, line], [part, line - 5], [-12 + part * 0.4, line], [-26, line + 6], [-35, -16], [-37.5, low - 4],
@@ -509,7 +508,10 @@ function fringe(x: C2, h: Hair, s: Style) {
         L(3 * m, -58, 35 * m, 20 + d * 0.6, 17, -20 * m, 0.02);
         L(4 * m, -60, 40 * m, 36 + d, 18, -24 * m, 0.08);
         L(2 * m, -54, 27 * m, -2 + d * 0.1, 10, -12 * m);
-        if (s.front === "curtain") L(39 * m, -22, 40 * m, 62, 13, -6 * m, 0.08);
+        if (s.front === "curtain") {
+          L(39 * m, -22, 41 * m, 62, 13, -6 * m, 0.08);
+          L(3 * m, -52, 20 * m, -9, 6.5, -9 * m);
+        }
       }
       break;
     case "side":
@@ -560,9 +562,21 @@ function fringe(x: C2, h: Hair, s: Style) {
       L(19, -60, 38, 2, 16, -13, 0.04);
       for (const m of [-1, 1]) L(41 * m, -24, 38 * m, 22, 11, -7 * m, 0.1);
   }
-  // Gloss: a broken ring of light round the crown
+  // Gloss: a soft ring of light round the crown, broken up by the strands
   x.save();
   x.globalCompositeOperation = "source-atop";
-  for (const [cx, cy, rx, ry, a] of [[-24, -40, 13, 5, 0.55], [-7, -47, 12, 4.4, 0.6], [13, -46, 11, 4, 0.42], [29, -37, 8, 4.4, 0.28]] as const) puff(x, cx, cy, rx, ry, h.gloss, a);
+  const r = seeded(7);
+  for (let i = -15; i <= 15; i++) {
+    const u = i / 15;
+    const y = -45 + u * u * 20;
+    const len = 5 + r() * 7;
+    const g = lin(x, 0, y - len, 0, y + len, [[0, alpha(h.gloss, 0)], [0.5, alpha(h.gloss, (0.2 + r() * 0.34) * (1 - u * u * 0.55))], [1, alpha(h.gloss, 0)]]);
+    x.strokeStyle = g;
+    x.lineWidth = 2.1 + r() * 1.6;
+    x.beginPath();
+    x.moveTo(u * 34, y - len);
+    x.quadraticCurveTo(u * 37.5, y, u * 40, y + len);
+    x.stroke();
+  }
   x.restore();
 }
