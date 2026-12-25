@@ -4,7 +4,7 @@ import { weigh as first } from "./talk.ts";
 
 const YOU = "(?:you are|youre|ur|u are|u r)";
 const MORE: [RegExp, string][] = [
-  [/\bmore than (just )?(a )?friends?\b|\bbe (your|my|our) (best )?friends?\b|\bbe friends\b|\byou and (me|i)\b|\bme and you\b|\bmy (dream|star|heart|everything|favou?rite|special)\b|\byour heart\b/, "flirt"],
+  [/\bmore than (just )?(a )?friends?\b|\bbe (your|my|our) (best )?friends?\b|\bbe friends\b|\byou and (me|i)\b|\bme and you\b|\bmy (dream|star|heart|everything|favou?rite|special)\b|\byour heart\b|\bwho do you like\b|\bonly me\b|\b(come|dance|sing|walk|be|go|live|stay) with me\b/, "flirt"],
   [new RegExp(`\\b${YOU} (just |simply )?(the (one|best thing|only)|special|my)\\b`), "flirt"],
   [/\b(make|makes|made|making) me (feel|happy|smile|blush|want|so)\b|\bfeel (the same|something|this)\b|\bi (feel|felt) .{0,16}\b(for|with|about) you\b|\b(looking|look|stare|staring) at you\b|\blook at me\b/, "flirt"],
   [/\b(dance|move|go|sing|walk) (slower|closer|slowly|again just) .{0,8}for me\b|\b(show|do) (me )?something special\b|\bcome (here|closer|over|to me)\b|\b(hold|sit)( down)? (me|with me|next to me|by me)\b|\bfree (this|on|tonight|tomorrow|after|later)\b/, "flirt"],
