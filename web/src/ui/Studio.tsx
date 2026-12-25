@@ -15,7 +15,7 @@ function advice(s: State): { t: string; d: string; v?: View } {
   if (s.show && s.show.phase !== "wait" && s.show.phase !== "done") return { t: "Continue the survival show", d: `Round ${s.show.round} of 3`, v: { k: "show" } };
   if (!s.groups.length) {
     if (s.show?.phase === "done") return { t: "Pick your line-up", d: "You have seen them all on stage", v: { k: "form" } };
-    if (most < 5) return { t: "Hold auditions", d: `${most} trainees so far. Sign at least 5.`, v: { k: "audition" } };
+    if (most < 5) return { t: "Hold auditions", d: `${most} trainees so far. Let in at least 5.`, v: { k: "audition" } };
     if (s.show?.phase === "wait") return { t: "Go to next week", d: `Round ${s.show.round} of the show starts then` };
     return s.past.length ? { t: "Form a new group", d: "Your trainees are ready to try again", v: { k: "form" } } : { t: "Run a survival show", d: "Find out who works well together", v: { k: "show" } };
   }
@@ -37,8 +37,8 @@ export function Home() {
   if (digest) return (
     <Screen title={`Week ${s.week}`} sub={`Company money ${won(s.cash)}`}>
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-        {digest.folded.map((p) => <li key={p.name} className="rounded-xl border-2 border-danger p-3 text-sm font-bold">{p.name} went bankrupt. {p.why} The members are trainees again.</li>)}
-        {digest.lines.length ? digest.lines.map((l) => <li key={l} className="rounded-xl bg-panel p-2.5 text-sm">{l}</li>) : <li className="rounded-xl bg-panel p-3 text-sm">A quiet week. The trainees practised.</li>}
+        {digest.folded.map((p) => <li key={p.name} className="rounded-2xl border-2 border-danger p-3 text-sm font-bold">{p.name} went bankrupt. {p.why} The members are trainees again.</li>)}
+        {digest.lines.length ? digest.lines.map((l) => <li key={l} className="rounded-2xl bg-panel p-2.5 text-sm">{l}</li>) : <li className="rounded-2xl bg-panel p-3 text-sm">A quiet week. The trainees practised.</li>}
         <li className="px-1 text-sm text-muted">Company: {digest.money >= 0 ? "up" : "down"} {won(Math.abs(digest.money))}</li>
       </ul>
       <Btn kind="main" onClick={() => setDigest(undefined)}>Continue</Btn>
@@ -55,12 +55,12 @@ export function Home() {
             live
             label={g ? `${g.name} in the studio` : "Your studio"}
             draw={(x, w, h, dpr, t) => {
-              room(x, w, h, g ? g.c1 : "#9fd3b4", "#f4efe4");
+              room(x, w, h, g ? g.c1 : "#ffb9d8", "#e3d8ff");
               if (g) logo(x, g.logo, g.name, w / 2, h * 0.13, w * 0.6, h * 0.2, "#ffffff");
               lineup(x, cast(people, g?.era.fits), w, h, dpr, t, 0, "smile", g ? 0.96 : 0.92, g ? h * 0.25 : 0);
             }}
           />
-          {people.length ? null : <p className="absolute inset-x-6 top-1/3 rounded-2xl bg-paper p-4 text-center text-sm font-bold">The studio is quiet. {s.hall ? `${s.audition.length} people are in the audition room.` : `Hold an audition and ${LINE} people will come.`}</p>}
+          {people.length ? null : <p className="absolute inset-x-6 top-1/3 rounded-2xl bg-paper p-4 text-center text-sm font-bold">The studio is quiet. {s.hall ? `${s.audition.length} people are in the audition room.` : `Hold an audition and up to ${LINE} people will come.`}</p>}
           {s.groups.length > 1 ? <Btn onClick={() => setAt(at + 1)} className="absolute right-2 bottom-2" label="Show next group">Next group ›</Btn> : null}
         </>
       }
@@ -96,13 +96,13 @@ export function Trainees() {
       {s.trainees.length ? (
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-1.5 side:grid-cols-8">
           {s.trainees.map((i) => (
-            <button key={i.id} type="button" onClick={() => go({ k: "person", id: i.id })} className="flex min-h-0 flex-col overflow-hidden rounded-xl bg-panel active:scale-95">
+            <button key={i.id} type="button" onClick={() => go({ k: "person", id: i.id })} className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-panel active:scale-95">
               <Face d={lookOf(i)} className="min-h-0 w-full flex-1" />
               <span className="truncate px-1 py-0.5 text-xs font-bold">{i.n}</span>
             </button>
           ))}
         </div>
-      ) : <p className="m-auto max-w-xs text-center text-muted">Nobody has signed yet. Hold an audition and choose who gets in.</p>}
+      ) : <p className="m-auto max-w-xs text-center text-muted">Nobody has signed yet. Hold an audition and choose who goes into your survival show.</p>}
     </Screen>
   );
 }
@@ -114,8 +114,8 @@ export function Person({ id }: { id: number }) {
   if (!i) return null;
   const pals = s.trainees.concat(s.signed).filter((o) => s.bonds[`${Math.min(o.id, id)}-${Math.max(o.id, id)}`]);
   return (
-    <Screen title={`${i.n} ${i.h}`} sub={`${i.age}, ${i.from}`} onBack={back} art={<Art live label={i.n} draw={(x, w, h, dpr, t) => { room(x, w, h, "#a9d8c0", "#f4efe4"); lineup(x, [lookOf(i)], w, h, dpr, t, 0, "smile"); }} />}>
-      <p className="rounded-xl bg-panel p-2 text-sm"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}.</p>
+    <Screen title={`${i.n} ${i.h}`} sub={`${i.age}, ${i.from}`} onBack={back} art={<Art live label={i.n} draw={(x, w, h, dpr, t) => { room(x, w, h, "#d5c4fb", "#ffd9ea"); lineup(x, [lookOf(i)], w, h, dpr, t, 0, "smile"); }} />}>
+      <p className="rounded-2xl bg-panel p-2 text-sm"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}.</p>
       {STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}
       <Bar n="Energy" v={i.en} tone="bg-warning" />
       <p className="px-1 text-xs text-muted">{pals.length ? `Has worked with ${pals.slice(0, 4).map((p) => p.n).join(", ")}.` : "Has not worked with anyone yet."}</p>
@@ -159,7 +159,7 @@ export function Charts() {
     <Screen title="Song chart" sub={`${GENRES[s.trend]!.n} is in fashion`}>
       <ol className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-5">
         {s.chart.slice(0, 10).map((r, i) => (
-          <li key={`${r.t}${r.by}`} className={`flex min-h-0 items-center gap-3 rounded-xl px-3 ${r.mine ? "bg-btn text-btnink" : "bg-panel"}`}>
+          <li key={`${r.t}${r.by}`} className={`flex min-h-0 items-center gap-3 rounded-2xl px-3 ${r.mine ? "bg-btn text-btnink" : "bg-panel"}`}>
             <span className="w-5 text-right font-display text-lg font-bold">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-sm"><b>{r.t}</b> {r.by}</span>
           </li>
@@ -174,7 +174,7 @@ export function Rooms() {
   return (
     <Screen title="Upgrades" sub={`Company money ${won(s.cash)}`} onBack={back}>
       {ROOMS.map((r, k) => (
-        <div key={r.n} className="flex items-center gap-2 rounded-xl bg-panel p-2">
+        <div key={r.n} className="flex items-center gap-2 rounded-2xl bg-panel p-2">
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold">{r.n}, level {s.rooms[k]}</div>
             <div className="text-xs text-muted">{r.d}</div>
@@ -209,7 +209,7 @@ export function Wall() {
       {s.past.length ? (
         <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
           {s.past.map((p, i) => (
-            <li key={`${p.name}${i}`} className="flex gap-3 rounded-xl bg-panel p-2">
+            <li key={`${p.name}${i}`} className="flex gap-3 rounded-2xl bg-panel p-2">
               <span className="h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-white"><Art label="" draw={(x, w, h) => logo(x, p.logo, p.name, w / 2, h / 2, w * 0.9, h * 0.85)} /></span>
               <span className="min-w-0 text-xs">
                 <b className="block text-sm">{p.name}</b>
