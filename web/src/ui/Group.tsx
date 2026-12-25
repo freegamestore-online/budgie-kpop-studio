@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { type Cover, COVER_ART, COVERS, backdrop, inkOn, logo, mark, robot, type Stick, stick, STICKS } from "../art/goods.ts";
-import { PATS } from "../art/body.ts";
+import { PATS } from "../art/look.ts";
 import { type C2, dark, light, lin, puff } from "../art/kit.ts";
 import { lineup, portrait, type Show as Stage } from "../art/stage.ts";
 import { CONCEPTS, GENRES, LETTERS, PLANS, STATS } from "../game/data.ts";
 import { balance, big, chem, crew, danceScore, drop, FLOP, GOODS, goodsCost, goodsWeek, type Group, invest, judge, known, launch, letter, letterText, nextEra, type Result, releaseCost, type Song, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
 import { LogoEdit, Performance } from "./Cast.tsx";
-import { Art, Bar, Btn, cast, Colour, Field, Parts, Pick, room, Screen, step, Tabs, useGame, useGroup } from "./kit.tsx";
+import { Art, Bar, Btn, cast, Colour, Field, Parts, Pick, room, Screen, StageName, step, Tabs, useGame, useGroup } from "./kit.tsx";
 import { mark3, Row, useEra } from "./Make.tsx";
 
 const stageOf = (g: Group, m: Parameters<typeof cast>[0]): Stage => ({ cast: cast(m, g.era.fits), moves: g.era.moves, form: g.era.form, c1: g.c1, c2: g.c2, cover: g.era.cover, logo: g.logo, name: g.name, stick: g.stick, fans: Math.min(1, 0.35 + Math.log10(Math.max(10, g.fans)) / 8) });
@@ -68,6 +68,7 @@ export function Members({ id }: { id: number }) {
       art={<Art label={i.n} draw={(x, w, h, dpr) => { room(x, w, h, g.c1, light(g.c2, 0.5)); portrait(x, { id: i.id, look: i.look, fit: g.era.fits[i.id] ?? i.fit }, w, h, dpr, "smile", 0.95); }} />}
     >
       <Row m={m} fits={g.era.fits} value={i.id} onPick={setAt} />
+      <StageName i={i} />
       <div className="rounded-2xl bg-panel p-2">{STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}</div>
       <p className="px-1 text-xs leading-tight">
         {pals[0] ? <>Closest to <b>{pals[0].o.n}</b>. </> : null}

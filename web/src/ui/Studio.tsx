@@ -3,7 +3,7 @@ import { logo } from "../art/goods.ts";
 import { lineup } from "../art/stage.ts";
 import { GENRES, PLANS, ROOMS, STATS, TRAITS } from "../game/data.ts";
 import { big, build, type Digest, FLOP, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
-import { Art, Bar, Btn, cast, Face, room, Screen, useGame, type View } from "./kit.tsx";
+import { Art, Bar, Btn, cast, Face, room, Screen, StageName, useGame, type View } from "./kit.tsx";
 
 /** How many trainees could stand in one group: girls or boys, whichever is more. */
 const ready = (s: State) => Math.max(side(s, true).length, side(s, false).length);
@@ -11,7 +11,7 @@ const ready = (s: State) => Math.max(side(s, true).length, side(s, false).length
 function advice(s: State): { t: string; d: string; v?: View } {
   const g = s.groups.find((x) => !x.era.result);
   const most = ready(s);
-  if (s.hall) return { t: "Back to the audition room", d: `${["Meeting everyone", "Singing", "Dancing", "Choosing who gets in"][s.hall.step]}${s.hall.step < 3 ? `, ${s.audition.length - s.hall.at} to go` : ""}`, v: { k: "audition" } };
+  if (s.hall) return { t: "Back to the audition room", d: `${["Meeting everyone", "Singing", "Dancing", "Your audition board"][s.hall.step]}${s.hall.step < 3 ? `, ${s.audition.length - s.hall.at} to go` : ""}`, v: { k: "audition" } };
   if (s.show && s.show.phase !== "wait" && s.show.phase !== "done") return { t: "Continue the survival show", d: `Round ${s.show.round} of 3`, v: { k: "show" } };
   if (!s.groups.length) {
     if (s.show?.phase === "done") return { t: "Pick your line-up", d: "You have seen them all on stage", v: { k: "form" } };
@@ -114,8 +114,9 @@ export function Person({ id }: { id: number }) {
   if (!i) return null;
   const pals = s.trainees.concat(s.signed).filter((o) => s.bonds[`${Math.min(o.id, id)}-${Math.max(o.id, id)}`]);
   return (
-    <Screen title={`${i.n} ${i.h}`} sub={`${i.age}, ${i.from}`} onBack={back} art={<Art live label={i.n} draw={(x, w, h, dpr, t) => { room(x, w, h, "#d5c4fb", "#ffd9ea"); lineup(x, [lookOf(i)], w, h, dpr, t, 0, "smile"); }} />}>
+    <Screen title={i.n} sub={`${i.real ? `${i.real} ` : ""}${i.h}. ${i.age}, ${i.from}`} onBack={back} art={<Art live label={i.n} draw={(x, w, h, dpr, t) => { room(x, w, h, "#d5c4fb", "#ffd9ea"); lineup(x, [lookOf(i)], w, h, dpr, t, 0, "smile"); }} />}>
       <p className="rounded-2xl bg-panel p-2 text-sm"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}.</p>
+      <StageName i={i} />
       {STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}
       <Bar n="Energy" v={i.en} tone="bg-warning" />
       <p className="px-1 text-xs text-muted">{pals.length ? `Has worked with ${pals.slice(0, 4).map((p) => p.n).join(", ")}.` : "Has not worked with anyone yet."}</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ACCS, BOTTOMS, COATS, type Fit, PATS, SHOES, TOPS } from "../art/body.ts";
-import { HAIRS } from "../art/head.ts";
+import { ACCS, BOTTOMS, COATS, type Fit, PATS, SHOES, TOPS } from "../art/look.ts";
+import { HAIRS } from "../art/look.ts";
 import { type C2, dark, light, lin } from "../art/kit.ts";
 import { FORMS, MOVES } from "../art/pose.ts";
 import { type Dancer, lineup, perform, portrait } from "../art/stage.ts";
