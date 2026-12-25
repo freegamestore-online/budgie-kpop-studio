@@ -8,7 +8,8 @@ import { beats, damaged, place, singer, solo, TUNES } from "../audio/sing.ts";
 import { play, stop, wake } from "../audio/synth.ts";
 import { HELLO, TRAITS } from "../game/data.ts";
 import { AUDITION, callNext, cover, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, won } from "../game/engine.ts";
-import { answer, ASK, notice, weigh } from "../game/talk.ts";
+import { weigh } from "../game/closer.ts";
+import { answer, ASK, notice } from "../game/talk.ts";
 import { Art, Btn, Face, GroupPick, Screen, Stars, Tabs, useGame } from "./kit.tsx";
 
 const PARTS = ["Meeting", "Singing", "Dance", "Choose"];
