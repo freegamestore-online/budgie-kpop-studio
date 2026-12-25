@@ -99,6 +99,7 @@ function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
   const [tab, setTab] = useState(0);
   const [stack, setStack] = useState<View[]>([]);
   const [toast, setToast] = useState<string>();
+  const told = useRef(false);
   const now = useRef(s);
   now.current = s;
   const say = useCallback((t: string) => setToast(t), []);
@@ -118,7 +119,13 @@ function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
   }, [say, setS]);
   const game = useMemo<Game>(() => ({
     s, act, muted, say,
-    go: (v) => setStack((k) => [...k, v]),
+    go: (v) => {
+      if (muted && !told.current && ["song", "show", "dance", "release"].includes(v.k)) {
+        told.current = true;
+        say("Sound is off. Tap the speaker at the top right to hear it.");
+      }
+      setStack((k) => [...k, v]);
+    },
     back: () => setStack((k) => k.slice(0, -1)),
     home: (t) => {
       setStack([]);

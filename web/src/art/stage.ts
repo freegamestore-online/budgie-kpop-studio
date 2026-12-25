@@ -40,15 +40,17 @@ function frame(pos: [number, number][], w: number, h: number, head: number) {
 export function lineup(x: C2, cast: Dancer[], w: number, h: number, dpr: number, t = 0, form = 0, mood: Mood = "calm", foot = 0.96, top = 0) {
   if (!cast.length) return;
   const pos = slots(form, cast.length);
-  const s = frame(pos, w, h * foot - top, 715);
+  const s = frame(pos, w, h * foot - top, 752);
   const deep = Math.max(...pos.map((p) => p[1]));
-  const base = h * foot - Math.max(0, h * foot - top - (715 + deep * 0.62) * s) * 0.45;
+  const far = Math.max(...pos.map((p) => Math.abs(p[0])));
+  const wide = far ? Math.max(1, Math.min(1.6, (w / 2 / s - 100) / far)) : 1;
+  const base = h * foot - Math.max(0, h * foot - top - (752 + deep * 0.62) * s) * 0.45;
   pos
     .map((p, i) => ({ p, d: cast[i]!, i }))
     .sort((a, b) => b.p[1] - a.p[1])
     .forEach(({ p, d, i }) => {
       const z = s * (1 - p[1] * 0.0006);
-      const [px, py] = [w / 2 + p[0] * s, base - p[1] * s * 0.62];
+      const [px, py] = [w / 2 + p[0] * s * wide, base - p[1] * s * 0.62];
       puff(x, px, py, 62 * z, 13 * z, "#140c22", 0.4);
       x.save();
       x.translate(px, py);

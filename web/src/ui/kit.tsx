@@ -160,7 +160,7 @@ export function Screen({ title, sub, onBack, art, children, right }: { title: st
         {onBack ? <Btn kind="line" onClick={onBack} label="Back" className="text-lg">‹</Btn> : null}
         <div className="min-w-0 flex-1 px-1">
           <h2 className="truncate font-display text-lg leading-tight font-bold">{title}</h2>
-          {sub ? <div className="truncate text-xs leading-tight text-muted">{sub}</div> : null}
+          {sub ? <div className="line-clamp-2 text-xs leading-tight text-muted">{sub}</div> : null}
         </div>
         {right}
       </div>
