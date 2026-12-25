@@ -1,10 +1,11 @@
-import { Doll, type Fit, type Pose } from "./body.ts";
+import { castReady, people, photo, waiting } from "./cast.ts";
 import { backdrop, type Cover, type Logo, logo, robot, type Stick, stick } from "./goods.ts";
-import type { Look, Mood } from "./head.ts";
+import { type Mood, type Pose, REST } from "./look.ts";
 import { alpha, type C2, heart, light, lin, mix, puff, sheet } from "./kit.ts";
+import type { Figure, Person } from "./people.ts";
 import { dance, idle, MOVES, slots } from "./pose.ts";
 
-export type Dancer = { id: number; look: Look; fit: Fit };
+export type Dancer = Person;
 export type Show = {
   cast: Dancer[];
   moves: number[];
@@ -17,22 +18,11 @@ export type Show = {
   stick?: Stick;
   fans: number;
 };
-const cache = new Map<string, Doll>();
-/** Figures are costly to draw, so each look is painted once at the size it is needed. */
-export function doll(d: Dancer, s: number): Doll {
-  const z = Math.max(0.2, Math.ceil(s * 10) / 10);
-  const key = JSON.stringify([d.look, d.fit, z]);
-  let had = cache.get(key);
-  if (had) cache.delete(key);
-  else had = new Doll(d.look, d.fit, z);
-  cache.set(key, had);
-  if (cache.size > 72) cache.delete(cache.keys().next().value!);
-  return had;
-}
-/** Fit a set of floor positions into a box; gives scale and offsets. */
+/** Points to a metre: a person is about 660 points tall. */
+export const METRE = 400;
+/** Fit a set of floor positions into a box; gives the scale. */
 function frame(pos: [number, number][], w: number, h: number, head: number) {
-  const xs = pos.map((p) => p[0]);
-  const half = Math.max(...xs.map(Math.abs)) + 88;
+  const half = Math.max(...pos.map((p) => Math.abs(p[0]))) + 118;
   const deep = Math.max(...pos.map((p) => p[1]));
   return Math.min(w / (half * 2), h / (head + deep * 0.62));
 }
@@ -40,34 +30,30 @@ function frame(pos: [number, number][], w: number, h: number, head: number) {
 export function lineup(x: C2, cast: Dancer[], w: number, h: number, dpr: number, t = 0, form = 0, mood: Mood = "calm", foot = 0.96, top = 0) {
   if (!cast.length) return;
   const pos = slots(form, cast.length);
-  const s = frame(pos, w, h * foot - top, 752);
+  const s = frame(pos, w, h * foot - top, 740);
   const deep = Math.max(...pos.map((p) => p[1]));
   const far = Math.max(...pos.map((p) => Math.abs(p[0])));
   const wide = far ? Math.max(1, Math.min(1.6, (w / 2 / s - 100) / far)) : 1;
-  const base = h * foot - Math.max(0, h * foot - top - (752 + deep * 0.62) * s) * 0.45;
-  pos
+  const base = h * foot - Math.max(0, h * foot - top - (740 + deep * 0.62) * s) * 0.45;
+  const list: Figure[] = pos
     .map((p, i) => ({ p, d: cast[i]!, i }))
     .sort((a, b) => b.p[1] - a.p[1])
-    .forEach(({ p, d, i }) => {
+    .map(({ p, d, i }) => {
       const z = s * (1 - p[1] * 0.0006);
       const [px, py] = [w / 2 + p[0] * s * wide, base - p[1] * s * 0.62];
-      puff(x, px, py, 62 * z, 13 * z, "#140c22", 0.4);
-      x.save();
-      x.translate(px, py);
-      x.scale(z, z);
+      puff(x, px, py, 74 * z, 14 * z, "#3a1c4a", 0.42);
       const blink = (t * 0.9 + i * 1.37) % 4 < 0.12;
-      doll(d, z * dpr).draw(x, idle(t, i), blink && t ? "blink" : mood);
-      x.restore();
+      return { d, x: px, y: py, s: METRE * z, pose: idle(t, d.id % 5), mood: blink && t ? "blink" : mood, still: !t };
     });
+  if (castReady()) people(x, w, h, dpr, list, t);
+  else waiting(x, w, h);
 }
 /** Head and shoulders, for cards and faces. */
 export function portrait(x: C2, d: Dancer, w: number, h: number, dpr: number, mood: Mood = "calm", zoom = 1, pose?: Pose) {
-  const s = (Math.min(w / 190, h / 230) * zoom) / (d.look.tall * (d.look.man ? 1.05 : 1));
-  x.save();
-  x.translate(w / 2, h * 0.5 + 548 * s * d.look.tall * (d.look.man ? 1.05 : 1));
-  x.scale(s, s);
-  doll(d, s * dpr).draw(x, pose, mood);
-  x.restore();
+  if (!castReady()) return;
+  const s = Math.min(w / 0.4, h / 0.46) * zoom;
+  const eyes = (d.look.man ? 1.6 : 1.47) * d.look.tall;
+  photo(x, w, h, dpr, { d, x: w / 2, y: h * 0.47 + eyes * s, s, pose: pose ?? { ...REST, look: ((d.id * 7) % 5) * 4 - 8, yaw: ((d.id * 7) % 5) * 4 - 8, nod: ((d.id * 3) % 5) - 2 }, mood });
 }
 
 let wall: { key: string; img: HTMLCanvasElement } | undefined;
@@ -124,23 +110,21 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
   const n = o.cast.length;
   const pos = slots(o.form, n, t);
   const order = [...o.cast.keys()].sort((a, b) => Number(lead.includes(o.cast[b]!.id)) - Number(lead.includes(o.cast[a]!.id)) || a - b);
-  const s = frame(pos, w, floor - h * 0.06, 700);
+  const s = frame(pos, w, floor - h * 0.05, 760);
   const mv = MOVES[o.moves[Math.floor(beat / 8) % Math.max(1, o.moves.length)] ?? 0] ?? MOVES[0]!;
-  order
+  const list: Figure[] = order
     .map((who, k) => ({ d: o.cast[who]!, p: pos[k]!, who }))
     .sort((a, b) => b.p[1] - a.p[1])
-    .forEach(({ d, p, who }) => {
+    .map(({ d, p, who }) => {
       const z = s * (1 - p[1] * 0.0006);
       const [px, py] = [w / 2 + p[0] * s, floor + h * 0.05 - p[1] * s * 0.62];
       const on = lead.includes(d.id);
-      puff(x, px, py, 74 * z, 16 * z, on ? "#ffffff" : "#5d3c86", on ? 0.75 : 0.35);
-      x.save();
-      x.translate(px, py);
-      x.scale(z, z);
+      puff(x, px, py, 84 * z, 17 * z, on ? "#ffffff" : "#4a2a72", on ? 0.75 : 0.4);
       const blink = (t + who * 1.37) % 3.7 < 0.1;
-      doll(d, z * dpr).draw(x, beat < 0 ? idle(t, who) : dance(mv, beat + (who % 3) * 0.03), on ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : "smile");
-      x.restore();
+      return { d, x: px, y: py, s: METRE * z, pose: beat < 0 ? idle(t, who) : dance(mv, beat + (who % 3) * 0.03), mood: on ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : beat % 16 > 14 ? "joy" : "smile" };
     });
+  if (castReady()) people(x, w, h, dpr, list, t);
+  else waiting(x, w, h);
   // The robot crowd and their lights
   const rows = 2;
   const r = Math.max(7, w / 34);

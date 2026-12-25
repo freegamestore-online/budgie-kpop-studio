@@ -1,35 +1,20 @@
-import type { Pose } from "./body.ts";
 import { budgie } from "./budgie.ts";
-import type { Mood } from "./head.ts";
+import { castReady, people, waiting } from "./cast.ts";
 import { type C2, heart, light, lin, mix, puff } from "./kit.ts";
-import { idle } from "./pose.ts";
+import type { Mood, Pose } from "./look.ts";
+import type { Figure } from "./people.ts";
+import { idle, walk } from "./pose.ts";
 import { boards, city, hearts, plant, still, strip } from "./room.ts";
-import { type Dancer, doll } from "./stage.ts";
-
-/** Where the line stands: from the front, round the corner, and back along the wall to the door. */
-const PATH: [number, number, number][] = [[0.62, 0.84, 0.64], [0.86, 0.79, 0.57], [0.92, 0.69, 0.46], [0.6, 0.63, 0.38], [0.1, 0.6, 0.34]];
-/** Where each stretch of the line begins, so that people stand evenly spaced for their size. */
-const REACH = PATH.reduce<number[]>((a, p, i) => {
-  const q = PATH[i - 1];
-  return [...a, q ? a[i - 1]! + Math.hypot(p[0] - q[0], p[1] - q[1]) / (p[2] + q[2]) : 0];
-}, []);
-function spot(u: number): [number, number, number] {
-  const d = Math.max(0, Math.min(0.9999, u)) * REACH.at(-1)!;
-  const i = Math.max(0, REACH.findIndex((r) => r > d) - 1);
-  const k = (d - REACH[i]!) / (REACH[i + 1]! - REACH[i]!);
-  const [a, b] = [PATH[i]!, PATH[i + 1]!];
-  return [0, 1, 2].map((j) => a[j]! + (b[j]! - a[j]!) * k) as [number, number, number];
-}
-const FRONT: [number, number, number] = [0.32, 0.97, 0.96];
+import { type Dancer, METRE } from "./stage.ts";
 
 /** Everything in the room that stays put. */
 function scene(x: C2, w: number, h: number, c: string) {
   const floor = h * 0.56;
-  x.fillStyle = lin(x, 0, 0, 0, floor, [[0, "#e3d4fb"], [0.5, "#fbdcee"], [1, "#fff0f6"]]);
+  x.fillStyle = lin(x, 0, 0, 0, floor, [[0, "#dfe7fb"], [0.55, "#f3effc"], [1, "#fffaf3"]]);
   x.fillRect(0, 0, w, floor);
   hearts(x, 0, h * 0.13, w, h * 0.29, Math.max(3.5, h * 0.011), "rgba(255,255,255,0.6)");
   // Wall panels
-  x.strokeStyle = "rgba(214,120,176,0.32)";
+  x.strokeStyle = "rgba(150,140,200,0.28)";
   x.lineWidth = Math.max(1, h * 0.004);
   for (let i = 0; i < 6; i++) x.strokeRect(w * (0.012 + i * 0.166), h * 0.42, w * 0.146, floor - h * 0.455);
   // Door, with light behind its glass
@@ -69,7 +54,7 @@ function scene(x: C2, w: number, h: number, c: string) {
   strip(x, 0, h * 0.012, w, Math.max(2, h * 0.009), "#ff9ed2");
   x.fillStyle = "#fffaf2";
   x.fillRect(0, floor - h * 0.022, w, h * 0.022);
-  boards(x, w, h, floor, "#f0b9cf", "#fff2f8");
+  boards(x, w, h, floor, "#e7d2bd", "#fffaf0");
   for (const a of [0.63, 0.87]) {
     x.fillStyle = "rgba(255,255,255,0.22)";
     x.beginPath();
@@ -80,7 +65,7 @@ function scene(x: C2, w: number, h: number, c: string) {
     x.fill();
   }
   // The lit spot where each person stands
-  puff(x, w * FRONT[0], h * 0.84, Math.min(w * 0.3, h * 0.4), h * 0.07, "#fffafd", 0.9);
+  puff(x, w * 0.5, h * 0.84, Math.min(w * 0.36, h * 0.44), h * 0.08, "#ffffff", 0.95);
   plant(x, w * 0.205, h * 0.6, Math.min(w * 0.05, h * 0.075));
   // Sign in lights
   const bw = Math.min(w * 0.6, h * 0.9);
@@ -109,28 +94,29 @@ function scene(x: C2, w: number, h: number, c: string) {
   x.fillText("AUDITION", w / 2, bt + bh * 0.53, bw * 0.84);
 }
 
-/** The audition room, seen from the producer's chair. `walk` runs from 0 to 1 as the next person comes up. */
-export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { now?: Dancer; line: Dancer[]; walk: number; pose?: Pose; mood?: Mood; c: string }) {
+/** The audition room, seen from the producer's chair. People come in one at a time: `walk` runs from 0 to 1. */
+export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { now?: Dancer; gone?: Dancer; walk: number; pose?: Pose; mood?: Mood; c: string }) {
   still(x, `hall ${o.c}`, w, h, (y) => scene(y, w, h, o.c));
-  const unit = Math.min(w / 300, (h * 0.86) / 740);
-  const stand = (d: Dancer, [px, py, z]: [number, number, number], i: number, small: boolean, pose?: Pose, mood: Mood = "calm") => {
-    const s = unit * z;
-    puff(x, px * w, py * h, 60 * s, 12 * s, "#2a1810", 0.4);
-    x.save();
-    x.translate(px * w, py * h);
-    x.scale(s, s);
-    const blink = (t * 0.9 + i * 1.37) % 4 < 0.12;
-    doll(d, (small ? unit * 0.55 : unit) * dpr).draw(x, pose ?? idle(t, i), blink ? "blink" : mood);
-    x.restore();
+  const unit = Math.min(w / 270, (h * 0.9) / 800);
+  const list: Figure[] = [];
+  const add = (d: Dancer, px: number, py: number, z: number, pose: Pose, mood: Mood) => {
+    puff(x, px, py, 84 * unit * z, 15 * unit * z, "#4a2f4a", 0.5);
+    list.push({ d, x: px, y: py, s: METRE * unit * z, pose, mood });
   };
-  const u = o.walk * o.walk * (3 - 2 * o.walk);
-  for (let i = o.line.length - 1; i >= 0; i--) stand(o.line[i]!, spot((i + 1 - u) / (Math.max(14, o.line.length) - 0.6)), o.line[i]!.id, true);
-  if (o.now) {
-    const from = spot(0);
-    const at = FRONT.map((v, j) => from[j]! + (v - from[j]!) * u) as [number, number, number];
-    const step = Math.sin(o.walk * 16) * 14;
-    stand(o.now, at, o.now.id, false, u < 0.98 ? { ...idle(t, 0), ly: Math.max(0, step) * -1, ry: Math.min(0, step), y: Math.abs(step) * 0.3 } : o.pose, o.mood ?? "smile");
+  const ease = (v: number) => v * v * (3 - 2 * v);
+  const blink = (t * 0.9) % 4 < 0.12;
+  if (o.gone && o.walk < 0.62) {
+    // The last person leaves on the far side
+    const u = ease(o.walk / 0.62);
+    add(o.gone, w * (0.5 + u * 0.72), h * (0.965 - u * 0.06), 1 - u * 0.1, walk(t, 62 * Math.min(1, o.walk * 9)), "smile");
   }
+  if (o.now) {
+    const u = ease(Math.max(0, Math.min(1, (o.walk - (o.gone ? 0.2 : 0)) / (o.gone ? 0.8 : 1))));
+    if (u < 0.985) add(o.now, w * (0.09 + u * 0.41), h * (0.63 + u * 0.335), 0.42 + u * 0.58, walk(t, 42 * (1 - u * u)), "smile");
+    else add(o.now, w * 0.5, h * 0.965, 1, o.pose ?? idle(t, o.now.id % 5), blink && (o.mood ?? "smile") === "smile" ? "blink" : (o.mood ?? "smile"));
+  }
+  if (castReady()) people(x, w, h, dpr, list, t);
+  else if (o.now) waiting(x, w, h);
   // Your desk, with your papers and your manager on it
   const top = h * 0.86;
   x.fillStyle = "rgba(110,40,90,0.2)";
@@ -174,6 +160,6 @@ export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { n
   x.textBaseline = "middle";
   x.font = `800 ${Math.min(h * 0.027, pw * 0.13)}px Manrope, Arial, sans-serif`;
   x.fillText("PRODUCER", px, h * 0.919, pw * 0.86);
-  const r = Math.min(h * 0.1, w * 0.12);
+  const r = Math.min(h * 0.085, w * 0.1);
   budgie(x, w - r * 1.15, h * 0.915 - r * 1.1, r, t);
 }

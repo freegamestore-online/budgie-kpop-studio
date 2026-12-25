@@ -1,4 +1,4 @@
-import { type Pose, REST } from "./body.ts";
+import { type Pose, REST } from "./look.ts";
 
 type Key = Partial<Pose>;
 export type Feel = "cute" | "power" | "cool" | "elegant";
@@ -7,7 +7,7 @@ export type Move = { name: string; feel: Feel; keys: [Key, Key, Key, Key]; spin?
 
 const wide = { lx: -36, rx: 36 };
 export const MOVES: Move[] = [
-  { name: "Heart arms", feel: "cute", keys: [{ la: 138, lf: 214, ra: 138, rf: 214, front: 0, nod: 5, x: 8 }, { la: 138, lf: 214, ra: 138, rf: 214, nod: -5, x: -8 }, { la: 60, lf: 128, ra: 60, rf: 128, y: 10, ...wide }, { la: 138, lf: 214, ra: 138, rf: 214, nod: 4 }] },
+  { name: "Heart arms", feel: "cute", keys: [{ la: 150, lf: 212, ra: 150, rf: 212, front: 0, nod: 5, x: 8 }, { la: 150, lf: 212, ra: 150, rf: 212, nod: -5, x: -8 }, { la: 60, lf: 128, ra: 60, rf: 128, y: 10, ...wide }, { la: 150, lf: 212, ra: 150, rf: 212, nod: 4 }] },
   { name: "Point up", feel: "power", keys: [{ la: 24, lf: 88, ra: 152, rf: 160, x: 10, lean: 4, ...wide }, { la: 20, lf: 70, ra: 60, rf: 84, y: 12, ...wide }, { la: 24, lf: 88, ra: 150, rf: 166, x: 12, lean: 5, nod: 6, ...wide }, { la: 10, lf: 30, ra: 20, rf: 10 }] },
   { name: "Wave through", feel: "elegant", keys: [{ la: 92, lf: 108, ra: 70, rf: 52, x: -14, lean: -5 }, { la: 78, lf: 60, ra: 100, rf: 118, x: 14, lean: 5 }, { la: 96, lf: 116, ra: 66, rf: 44, x: -14, lean: -6, nod: -5 }, { la: 40, lf: 20, ra: 40, rf: 20 }] },
   { name: "Cheek pop", feel: "cute", keys: [{ la: 40, lf: 176, ra: 14, rf: 10, nod: 8, x: 10, front: 1 }, { la: 14, lf: 10, ra: 40, rf: 176, nod: -8, x: -10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, y: 10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, nod: 6, front: 1 }] },
@@ -42,19 +42,52 @@ export function dance(move: Move, beat: number): Pose {
   const out = { ...REST };
   for (const k of KEYS) out[k] = from[k] + (to[k] - from[k]) * e;
   out.front = to.front;
-  out.y += Math.sin((b - i) * Math.PI) * 3.5;
+  // Hips, chest and feet keep the beat under every move
+  const g = Math.cos(b * Math.PI);
+  out.y += 5 + Math.sin((b - i) * Math.PI) * 9;
+  out.hip += g * 4.5;
+  out.x += g * 5;
+  out.twist += g * 7;
+  out.look += g * 4;
+  out.lz += 6 + g * 11;
+  out.rz += 6 - g * 11;
+  if (!to.ly && !to.ry) out[g > 0 ? "ly" : "ry"] -= Math.max(0, Math.sin((b - i) * Math.PI)) * 9;
   if (move.spin) {
     const s = b % 4;
     out.turn = s < 1 ? 0 : s < 3 ? ((s - 1) / 2) * Math.PI * 2 : 0;
   }
   return out;
 }
+/** Ways to stand: weight on one leg, a hand on the hip, hands together, or holding an arm. */
+const STANCES: Partial<Pose>[] = [
+  { hip: 3, x: 7, lx: -20, rx: 34, rz: 16, la: 15, lf: 9, ra: 13, rf: 12, look: -5, twist: 4, yaw: -8 },
+  { hip: -3.5, x: -7, lx: -36, lz: 14, rx: 20, ra: 50, rf: -46, la: 13, lf: 8, look: 6, twist: -5, yaw: 8 },
+  { hip: 1.5, x: 3, lx: -17, rx: 19, rz: 8, la: 20, lf: -34, ra: 20, rf: -34, front: 1, tip: 3 },
+  { hip: 3, x: 6, lx: -18, rx: 32, rz: 14, la: 16, lf: 10, ra: 24, rf: -56, front: 1, look: -7, yaw: -10 },
+  { hip: -3, x: -6, lx: -33, lz: 15, rx: 18, la: 17, lf: 13, ra: 14, rf: 8, look: 8, twist: -3, yaw: 10 },
+];
 /** Standing still, but alive. */
 export function idle(t: number, i = 0): Pose {
   const s = Math.sin(t * 1.4 + i * 1.7);
-  const stance = [{}, { ra: 46, rf: -44 }, { la: 26, lf: 14, ra: 16, rf: 26 }, { la: 46, lf: -44 }][i % 4]!;
-  const q = { ...REST, ...stance, x: Math.sin(t * 0.7 + i) * 2.5, y: s * 1.2, nod: Math.sin(t * 0.9 + i * 2) * 2 };
-  return { ...q, la: q.la + s, ra: q.ra - s };
+  const q = { ...REST, ...STANCES[i % STANCES.length]! };
+  return { ...q, x: q.x + Math.sin(t * 0.7 + i) * 2, y: s * 0.9, nod: Math.sin(t * 0.8 + i * 2) * 2.2, look: q.look + Math.sin(t * 0.43 + i) * 4, la: q.la + s * 0.7, ra: q.ra + s * 0.7 };
+}
+/** Walking on the spot, for someone coming into the room. */
+export function walk(t: number, yaw = 0): Pose {
+  const g = t * 7.4;
+  const [a, b] = [Math.sin(g), Math.cos(g)];
+  return { ...REST, yaw, lx: -13, rx: 13, lz: a * 46, rz: -a * 46, ly: -Math.max(0, b) * 26, ry: -Math.max(0, -b) * 26, y: Math.abs(a) * 7, twist: a * 7, look: 0, hip: b * 2, la: 11, ra: 11, lf: 11 - a * 5, rf: 11 + a * 5 };
+}
+/** A polite bow. `u` runs from 0 to 1. */
+export function bow(u: number, i = 0): Pose {
+  const k = Math.sin(Math.min(1, u) * Math.PI) ** 0.7;
+  const p = idle(0, 2);
+  return { ...p, bow: 48 * k, tip: 6 * k, nod: 0, look: 0, x: 0, hip: 0, lx: -16, rx: 16, rz: 0, y: i * 0 };
+}
+/** Hello, with a wave. */
+export function hello(t: number, i = 0): Pose {
+  const p = idle(t, 0);
+  return { ...p, ra: 62, rf: 166 + Math.sin(t * 9) * 14, nod: 4, grip: 0, la: 14 + (i % 3) };
 }
 export const FORMS = ["Rows", "Arrowhead", "Diamond", "Circle", "Two lines", "Zigzag"];
 /** Slots for a formation, front and centre first. x is across, z is how far back. */
@@ -85,7 +118,7 @@ export function slots(form: number, n: number, t = 0): [number, number][] {
   }
   const mid = form === 3 ? 0 : (Math.max(...out.map((p) => p[0])) + Math.min(...out.map((p) => p[0]))) / 2;
   const deep = n > 4 ? 1.6 : 1.1;
-  return out.map(([x, z]) => [x - mid, z * deep]);
+  return out.map(([x, z]) => [(x - mid) * 1.22, z * deep]);
 }
 
 /** Someone's own try at a move. Beginners come in late, move small and now and then lose their place. */
@@ -98,7 +131,7 @@ export function attempt(moves: number[], b: number, skill: number, id: number, t
   const p = dance(MOVES[moves[Math.floor(at / 8) % moves.length]!]!, at);
   const k = Math.min(1, 0.5 + skill * 0.65) * (lost ? 0.55 : 1);
   const q = { ...p };
-  for (const n of ["la", "lf", "ra", "rf", "lx", "ly", "rx", "ry", "x", "y", "lean", "nod"] as const) q[n] = rest[n] + (p[n] - rest[n]) * k;
+  for (const n of ["la", "lf", "ra", "rf", "lx", "ly", "rx", "ry", "x", "y", "lean", "nod", "lz", "rz", "hip", "twist", "look"] as const) q[n] = rest[n] + (p[n] - rest[n]) * k;
   q.lean += Math.sin(b * 2.3 + id) * miss * 3.5;
   return q;
 }
