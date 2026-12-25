@@ -135,7 +135,7 @@ const STYLES: Record<number, { scalp?: boolean; locks: Lock[]; tip: number }> = 
   0: { locks: [["shino", ALL]], tip: -0.3 },
   1: { locks: [["vic", ["fringe"]], ["shino", ["side", "cap", "long"]]], tip: -0.3 },
   2: { locks: [["shino", ALL, [0.012, 34], 0.02]], tip: -0.28 },
-  3: { scalp: true, locks: [["twin", ALL], ["tail", ["all"]]], tip: -0.25 },
+  3: { scalp: true, locks: [["twin", ALL], ["shino", ["long"]], ["tail", ["all"]]], tip: -0.3 },
   4: { scalp: true, locks: [["twin", TIED]], tip: -0.2 },
   5: { locks: [["twin", ["fringe"]], ["shino", ["side", "cap", "long"], [0.006, 24], -0.03]], tip: -0.3 },
   6: { locks: [["vic", ALL], ["shino", ["long"]]], tip: -0.3 },

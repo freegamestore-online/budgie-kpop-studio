@@ -8,7 +8,7 @@ export type Fit = {
 };
 export const SKINS = ["#fdeadd", "#fbe0cf", "#f6d2bb", "#e9b896", "#d39c78"];
 export const HAIRS = [
-  "Long and straight", "Full fringe", "Loose waves", "High ponytail", "Twin tails", "Airy fringe", "Princess cut", "Space buns",
+  "Long and straight", "Full fringe", "Loose waves", "Half-up ponytail", "Twin tails", "Airy fringe", "Princess cut", "Space buns",
   "Comma fringe", "Soft two block", "Middle part", "Wolf cut", "Swept back", "Soft perm", "Pixie", "Side braids",
 ];
 export const TOPS = ["Tee", "Shirt and bow", "Turtleneck", "Hoodie", "Frilled blouse", "Knit vest", "Sequin top", "Team jersey"];
