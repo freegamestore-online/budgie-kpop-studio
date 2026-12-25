@@ -155,7 +155,7 @@ export function Parts({ parts }: { parts: Part[] }) {
 /** Title, picture, controls. On its side the picture moves to the left. */
 export function Screen({ title, sub, onBack, art, children, right }: { title: string; sub?: ReactNode; onBack?: () => void; art?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
-    <div className={`absolute inset-0 grid bg-paper ${art ? "grid-rows-[auto_minmax(0,1fr)_auto] side:grid-cols-2 side:grid-rows-[auto_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)]"}`}>
+    <div className={`absolute inset-0 grid grid-cols-1 bg-paper ${art ? "grid-rows-[auto_minmax(0,1fr)_auto] side:grid-cols-2 side:grid-rows-[auto_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)]"}`}>
       <div className={`flex h-12 items-center gap-2 px-2 side:h-11 ${art ? "side:col-start-2" : ""}`}>
         {onBack ? <Btn kind="line" onClick={onBack} label="Back" className="text-lg">‹</Btn> : null}
         <div className="min-w-0 flex-1 px-1">
