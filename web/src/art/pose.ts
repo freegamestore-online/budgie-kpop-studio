@@ -19,8 +19,8 @@ export const MOVES: Move[] = [
   { name: "Peace and wink", feel: "cute", keys: [{ la: 34, lf: 168, ra: 48, rf: -42, nod: 7, x: 6, front: 1 }, { la: 34, lf: 160, ra: 48, rf: -42, nod: -5, y: 8, front: 1 }, { ra: 34, rf: 168, la: 48, lf: -42, nod: -7, x: -6, front: 1 }, { ra: 34, rf: 160, la: 48, lf: -42, nod: 5, y: 8, front: 1 }] },
   { name: "Star jump", feel: "power", keys: [{ y: 24, la: 20, lf: 30, ra: 20, rf: 30, ...wide }, { y: -54, la: 124, lf: 130, ra: 124, rf: 130, lx: -74, rx: 74, ly: -54, ry: -54 }, { y: 22, la: 60, lf: 100, ra: 60, rf: 100, ...wide }, { la: 124, lf: 130, ra: 124, rf: 130, ...wide }] },
   { name: "Hand sweep", feel: "elegant", keys: [{ la: 118, lf: 134, ra: 14, rf: 40, lean: 6, x: -12 }, { la: 70, lf: 40, ra: 30, rf: 80, lean: 0 }, { la: 14, lf: 40, ra: 118, rf: 134, lean: -6, x: 12 }, { la: 30, lf: 80, ra: 70, rf: 40, y: 8 }] },
-  { name: "Body wave", feel: "cool", keys: [{ y: 16, lean: -4, la: 20, lf: 44, ra: 20, rf: 44, nod: -6, ...wide }, { y: 2, lean: 4, la: 26, lf: 34, ra: 26, rf: 34, nod: 5, ...wide }, { y: 18, lean: 4, la: 30, lf: 60, ra: 30, rf: 60, nod: 7, ...wide }, { y: 0, lean: -3, la: 18, lf: 24, ra: 18, rf: 24, nod: -4, ...wide }] },
-  { name: "High kick step", feel: "power", keys: [{ la: 70, lf: 110, ra: 70, rf: 110, x: -8 }, { la: 100, lf: 100, ra: 40, rf: 20, x: -12, rx: 84, ry: -64, lean: -7 }, { la: 70, lf: 110, ra: 70, rf: 110, x: 8 }, { ra: 100, rf: 100, la: 40, lf: 20, x: 12, lx: -84, ly: -64, lean: 7 }] },
+  { name: "Arm ripple", feel: "cool", keys: [{ la: 92, lf: 70, ra: 30, rf: 60, x: -10, nod: -5, ...wide }, { la: 78, lf: 104, ra: 60, rf: 84, y: 6, ...wide }, { la: 60, lf: 84, ra: 78, rf: 104, y: 6, nod: 5, ...wide }, { la: 30, lf: 60, ra: 92, rf: 70, x: 10, nod: 5, ...wide }] },
+  { name: "Kick step", feel: "power", keys: [{ la: 70, lf: 110, ra: 70, rf: 110, x: -8 }, { la: 100, lf: 100, ra: 40, rf: 20, x: -12, rx: 84, ry: -64, lean: -7 }, { la: 70, lf: 110, ra: 70, rf: 110, x: 8 }, { ra: 100, rf: 100, la: 40, lf: 20, x: 12, lx: -84, ly: -64, lean: 7 }] },
 ];
 
 function swap(q: Pose): Pose {
