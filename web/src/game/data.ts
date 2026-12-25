@@ -9,18 +9,18 @@ const pool = (from: string, man: boolean, s: string): Name[] =>
     return { n: n!, h: h!, man, from };
   });
 export const NAMES: Name[] = [
-  ...pool("Korea", false, "Seorin/서린,Nayul/나율,Sohwi/소휘,Haeju/해주,Chaeon/채온,Byeolha/별하,Haedam/해담,Soldam/솔담,Yebom/예봄,Sorae/소래,Miseol/미설,Byeolbi/별비,Danhae/단해,Yurae/유래,Seorae/서래,Yeoul/여울"),
-  ...pool("Korea", true, "Haegyeom/해겸,Baram/바람,Siyul/시율,Muyeol/무열,Taegyeom/태겸,Harang/하랑,Gyuha/규하,Seungyul/승율,Jaeyul/재율,Dohae/도해,Haeseo/해서,Jaeon/재온,Haebeom/해범,Yunjae/윤재,Taeyul/태율,Jeha/제하"),
+  ...pool("Korea", false, "Seorin/서린,Nayul/나율,Sohwi/소휘,Haeju/해주,Chaeon/채온,Byeolha/별하,Haedam/해담,Soldam/솔담,Yebom/예봄,Sorae/소래,Miseol/미설,Byeolbi/별비,Danhae/단해,Yurae/유래,Seorae/서래,Yeoul/여울,Onyul/온율,Garim/가림,Chaerok/채록,Rohwa/로화,Dahwi/다휘,Boyul/보율,Haeryeong/해령,Seonyul/선율,Haebit/해빛,Dalhae/달해,Byeolim/별임,Jiwol/지월,Chorok/초록"),
+  ...pool("Korea", true, "Haegyeom/해겸,Baram/바람,Siyul/시율,Muyeol/무열,Taegyeom/태겸,Harang/하랑,Gyuha/규하,Seungyul/승율,Jaeyul/재율,Dohae/도해,Haeseo/해서,Jaeon/재온,Haebeom/해범,Yunjae/윤재,Taeyul/태율,Jeha/제하,Onjae/온재,Haedeun/해든,Gyeomseo/겸서,Hwiyul/휘율,Garyul/가률,Byeolhan/별한,Yeomin/여민,Dahon/다혼,Gyeoljin/결진,Raum/라움,Seungdam/승담,Taebit/태빛,Namgyul/남결"),
   ...pool("Japan", false, "Natsume/나츠메,Kotoha/코토하,Yuzuki/유즈키,Ayane/아야네,Misora/미소라,Chinatsu/치나츠,Tsubaki/츠바키,Yukino/유키노,Itoha/이토하,Kanade/카나데"),
   ...pool("Japan", true, "Yamato/야마토,Naoki/나오키,Haruma/하루마,Ryusei/류세이,Kazuma/카즈마,Tatsuya/타츠야,Akito/아키토,Hibiki/히비키,Shunsuke/슌스케"),
   ...pool("China", false, "Ruoxi/뤄시,Meilin/메이린,Lanxin/란신,Qiuyu/치우위,Ruolan/뤄란,Qingyi/칭이"),
   ...pool("China", true, "Mingze/밍저,Ruifeng/루이펑,Lixuan/리쉬안,Muchen/무천,Zeyu/저위,Yichen/이천"),
   ...pool("Thailand", false, "Ploy/플로이,Nammon/남몬,Praew/프래우,Khaofang/카오팡"),
   ...pool("Thailand", true, "Phum/품,Tonkla/톤끌라,Phupha/푸파,Tawan/따완"),
-  ...pool("Seoul, raised in Los Angeles", false, "Josie Kang/조시,Audrey Moon/오드리"),
-  ...pool("Seoul, raised in Sydney", false, "Hazel Shin/헤이즐,Tessa Yoon/테사"),
-  ...pool("Seoul, raised in Melbourne", true, "Callum Yoo/캘럼,Declan Bae/데클런"),
-  ...pool("Seoul, raised in New York", true, "Miles Seo/마일스,Jasper Noh/재스퍼"),
+  ...pool("Seoul, raised in Los Angeles", false, "Josie/조시,Audrey/오드리"),
+  ...pool("Seoul, raised in Sydney", false, "Hazel/헤이즐,Tessa/테사"),
+  ...pool("Seoul, raised in Melbourne", true, "Callum/캘럼,Declan/데클런"),
+  ...pool("Seoul, raised in New York", true, "Miles/마일스,Jasper/재스퍼"),
 ];
 export const TRAITS = [
   { n: "Mood maker", d: "Lifts everyone's teamwork" },
@@ -112,19 +112,5 @@ export const HOMES: Record<string, string[]> = {
   China: ["Chengdu. Yes, I have seen the pandas", "Harbin, where we build castles out of ice", "Xiamen. I miss the island already", "Hangzhou, next to the lake"],
   Thailand: ["Chiang Mai, up in the hills", "Bangkok. I dance in the park there every Sunday", "Phuket. I can swim better than I can walk"],
 };
-/** What you can ask. Each person always gives the same answer. */
-export const ASK: { q: string; a: string[] }[] = [
-  { q: "Where from?", a: [] },
-  { q: "Why an idol?", a: ["I saw a concert when I was seven and I never stopped singing.", "Music got me through hard weeks. I want to do that for someone.", "On stage I'm not shy any more. I want to feel that every day.", "My grandma says my singing makes the plants grow.", "I want to work hard at one thing with people who love it too.", "I made up a dance for my school and everyone joined in."] },
-  { q: "Training?", a: ["Two years of singing lessons, every Saturday.", "I learned from videos in my room for a year.", "Four years at a dance school. I still stretch every morning.", "I sang in a choir, so I like harmonies.", "Only six months, but I practise every single day.", "I play the piano, and I started dancing last spring."] },
-  { q: "Hobbies?", a: ["I bake bread. It is not always round.", "Drawing comics about my cat.", "Football with my cousins.", "I collect stickers and old cassettes.", "Puzzles. The bigger the better.", "Taking photos of clouds.", "I write songs about snacks."] },
-  { q: "In a team?", a: ["I tell jokes when everyone is tired.", "I stay until every step is right.", "Show me once and I can copy it.", "I get louder when the lights go on.", "I'm quiet at first. Give me a week!", "When friends argue, I help them talk.", "I'm always writing little melodies for us.", "I like putting outfits together for everyone."] },
-  { q: "Your dream?", a: ["To hear a whole hall sing one of our songs.", "To make my family proud on a big stage.", "To stand in a circle with my group and say we did it.", "To write a song people hum on the bus.", "To perform in my home town one day."] },
-];
-export const answer = (i: { id: number; from: string; trait: number }, q: number): string => {
-  const at = (l: string[]) => l[(i.id * 7 + q * 3) % l.length]!;
-  if (q === 4) return ASK[4]!.a[i.trait]!;
-  if (q) return at(ASK[q]!.a);
-  const far = i.from.split("raised in ")[1];
-  return far ? `I was born in Seoul, but I grew up in ${far}.` : `I'm from ${at(HOMES[i.from]!)}.`;
-};
+/** Ideas for stage names. */
+export const STAGE_NAMES = ["Wren", "Comet", "Clover", "Indigo", "Robin", "Maple", "Echo", "Pepper", "Marlo", "Sparrow", "Dune", "Lark", "Sable", "Tempo", "Poppy", "Fable", "Cosmo", "Willow"];
