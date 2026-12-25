@@ -2,10 +2,13 @@
 import { rgb, sheet, type C2 } from "./kit.ts";
 import { type Figure, draw, ready } from "./people.ts";
 import { Stage3 } from "./gl.ts";
+import { Soft } from "./soft.ts";
 
 const PICTURES = ["face-girl.jpg", "face-boy.jpg", "mouth.jpg", "skin.jpg", "shirt.jpg", "dress.jpg", "frill.jpg", "hoodie.jpg", "tee.jpg", "trousers.jpg", "pleats.jpg", "bow.jpg", "shoes.jpg", "hair.jpg", "iris0.png", "iris1.png", "iris2.png", "line0.png", "line1.png", "line2.png", "brow0.png", "brow1.png", "brow2.png", "lash.png", "shine.png"];
 let stage: Stage3 | undefined;
 let canvas: HTMLCanvasElement | undefined;
+/** Set when this device has no 3D drawing of its own, so the game does the work itself. */
+let soft: Soft | undefined;
 let got = 0;
 let state: "new" | "loading" | "ready" | "failed" = "new";
 const told = new Set<() => void>();
@@ -19,16 +22,26 @@ export function onCast(fn: () => void) {
   void load();
   return () => void told.delete(fn);
 }
+function begin(): Stage3 {
+  soft = undefined;
+  try {
+    canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+    // A phone may take the 3D picture away in the background; start afresh when it does
+    canvas.addEventListener("webglcontextlost", () => { state = "new"; got = 0; stage = undefined; void load(); });
+    if (gl) return new Stage3(gl);
+  } catch {
+    // This graphics chip can't run the 3D cast, so go on without it
+  }
+  canvas = document.createElement("canvas");
+  soft = new Soft();
+  return new Stage3(soft as unknown as WebGLRenderingContext);
+}
 async function load() {
   if (state !== "new") return;
   state = "loading";
   try {
-    canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
-    if (!gl) throw new Error("no 3D");
-    // A phone may take the 3D picture away in the background; start afresh when it does
-    canvas.addEventListener("webglcontextlost", () => { state = "new"; got = 0; stage = undefined; void load(); });
-    const s = new Stage3(gl);
+    const s = begin();
     const file = async (n: string) => {
       const r = await fetch(`/cast/${n}`);
       if (!r.ok) throw new Error(n);
@@ -61,16 +74,25 @@ async function load() {
   for (const f of [...told]) f();
 }
 
+/** The last moving picture painted without a graphics chip, shown again until there is time for the next. */
+const film = { key: "", next: 0, w: 1, h: 1, c: undefined as HTMLCanvasElement | undefined };
 /** Paint people straight into a picture that is w by h points. */
 export function people(x: C2, w: number, h: number, dpr: number, list: Figure[], t: number) {
   if (!stage || !canvas || !list.length) return;
+  const live = soft && !list[0]!.still;
+  const key = live ? `${list.map((f) => f.d.id).join()} ${w} ${h}` : "";
+  if (live && film.c && key === film.key && performance.now() < film.next) return void x.drawImage(film.c, 0, 0, film.w, film.h, 0, 0, w, h);
+  // Without a graphics chip, moving pictures are painted a little coarser to keep up
+  if (soft) dpr = live ? Math.min(dpr, 1) : Math.min(2, dpr * 1.5);
+  const to = live ? (film.c ??= document.createElement("canvas")) : canvas;
   const [pw, ph] = [Math.max(1, Math.min(2048, Math.round(w * dpr))), Math.max(1, Math.min(2048, Math.round(h * dpr)))];
-  if (canvas.width < pw || canvas.height < ph) {
-    canvas.width = Math.max(canvas.width, pw);
-    canvas.height = Math.max(canvas.height, ph);
+  if (to.width < pw || to.height < ph) {
+    to.width = Math.max(to.width, pw);
+    to.height = Math.max(to.height, ph);
   }
   const { gl } = stage;
-  const up = canvas.height - ph;
+  const began = performance.now();
+  const up = to.height - ph;
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(0, up, pw, ph);
   gl.viewport(0, up, pw, ph);
@@ -78,7 +100,12 @@ export function people(x: C2, w: number, h: number, dpr: number, list: Figure[],
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   draw(stage, w, h, list, t);
-  x.drawImage(canvas, 0, 0, pw, ph, 0, 0, w, h);
+  soft?.show(to);
+  if (live) {
+    const end = performance.now();
+    Object.assign(film, { key, w: pw, h: ph, next: end + (end - began) * (list.length > 2 ? 3 : 1) });
+  }
+  x.drawImage(to, 0, 0, pw, ph, 0, 0, w, h);
 }
 const kept = new Map<string, HTMLCanvasElement>();
 /** Still pictures, such as faces on cards, are painted once and kept. */
