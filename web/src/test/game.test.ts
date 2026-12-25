@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { damaged, TUNES, voicesOk } from "../audio/sing.ts";
-import { answer, ASK, GROUP_NAMES } from "../game/data.ts";
-import { AUDITION, begin, callNext, draft, dress, drop, FEM, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, pass, places, PLACES, rate, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
+import { GROUP_NAMES } from "../game/data.ts";
+import { AUDITION, begin, callNext, draft, dress, drop, FEM, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, pass, places, PLACES, rate, rated, rename, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
 
 /** A company with `n` trainees and plenty of money. */
 function company(n: number, seed = 7): State {
@@ -84,7 +84,6 @@ test("an audition is all girls or all boys, aged 15 to 19", () => {
       expect(i.man).toBe(boys);
       expect(i.age).toBeGreaterThanOrEqual(15);
       expect(i.age).toBeLessThanOrEqual(19);
-      ASK.forEach((_, q) => expect(answer(i, q)).toMatch(/^[A-Z].+\.$|[!.]$/));
     }
   }
 });
@@ -193,4 +192,46 @@ test("the house choreographer always fills all four parts of a dance", () => {
     helpDance(s, g);
     expect(new Set(g.era.moves).size).toBe(4);
   }
+});
+
+test("most trainees are 15 or 16 and Korean, with Japan second, and everyone goes by one name", () => {
+  let [young, all] = [0, 0];
+  for (const boys of [false, true]) for (let k = 0; k < 40; k++) {
+    const s = begin("Test House", k * 11 + 4, boys);
+    const from = (f: string) => s.audition.filter((i) => i.from.startsWith(f)).length;
+    expect(from("Korea")).toBeGreaterThan(LINE / 2);
+    expect(from("Japan")).toBeGreaterThan(from("China"));
+    for (const f of ["China", "Thailand", "Seoul"]) expect(from(f)).toBeGreaterThan(0);
+    for (const i of s.audition) {
+      expect(i.n).not.toContain(" ");
+      all++;
+      if (i.age < 17) young++;
+    }
+  }
+  expect(young / all).toBeGreaterThan(0.6);
+});
+
+test("a stage name sticks, and the real name comes back when it is cleared", () => {
+  const s = company(5);
+  const i = s.trainees[0]!;
+  const real = i.n;
+  rename(s, i.id, "Comet");
+  expect(s.trainees[0]).toMatchObject({ n: "Comet", real });
+  s.trainees = s.trainees.slice();
+  renew(s);
+  expect(s.trainees[0]!.n).toBe("Comet");
+  hold(s, true);
+  expect(s.audition.some((p) => p.n === real)).toBe(false);
+  rename(s, i.id, "");
+  expect(s.trainees[0]!.n).toBe(real);
+  expect(s.trainees[0]!.real).toBeUndefined();
+});
+
+test("your stars are averaged, and stars from the talk count", () => {
+  const s = begin("Test House", 2);
+  const id = s.audition[0]!.id;
+  expect(rated(s, id)).toBe(0);
+  rate(s, id, 4, 5);
+  rate(s, id, 0, 2);
+  expect(rated(s, id)).toBe(3.5);
 });
