@@ -44,7 +44,7 @@ export default function App() {
           onRestart={() => setAsking(true)}
           rules={
             <div className="space-y-3">
-              <p>You run a K-pop company. Each group is all girls or all boys. At an audition everyone says hello, then sings, then dances. Some are great and some are still beginners, so listen well. Give stars, then choose who goes into your own survival show and find out who works well together.</p>
+              <p>You run a K-pop company. Each group is all girls or all boys. People come into your room one by one. First you talk, then everyone sings, then everyone dances. Give stars as you go. The board at the end shows every picture and your stars, and there you choose who goes into your own survival show.</p>
               <p>Form groups of 2 to 12, name them and their fans, then make the song, the dance, the outfits, the album and the goods. Run up to six groups at once.</p>
               <p>The public scores every release out of 100: balance and teamwork 30, performance 25, song 20, styling 15, choreography 10. You always see why.</p>
               <p>A good score brings fans and money. Under 45, or with an empty purse, that group goes bankrupt and its members are trainees again. The other groups carry on.</p>
@@ -60,7 +60,7 @@ export default function App() {
                 </a>
                 .
               </p>
-              <p>Every person, group, company and song here is invented. All art and music is made by the game itself. The singing voices are built from the free Flite research voices, and "Twinkle, Twinkle" is a song from 1806 that anyone may sing. The fans are robots, and your letters never leave this device.</p>
+              <p>Every person, group, company and song here is invented. The music is made by the game itself. The 3D people are built from the free (CC0) sample characters that VRoid gives away. When you type to a trainee, the game picks one of its own answers. No AI service is used and nothing you type leaves this device. The singing voices are built from the free Flite research voices, and "Twinkle, Twinkle" is a song from 1806 that anyone may sing. The fans are robots, and your letters never leave this device.</p>
             </div>
           }
         />
@@ -89,7 +89,7 @@ function Welcome({ onStart }: { onStart: (name: string, boys: boolean) => void }
   const [name, setName] = useState(COMPANIES[0]!);
   const at = useRef(0);
   return (
-    <Screen title="You are the producer" sub="Kiwi the budgie is your manager. Name your company, then pick a group." art={<Art live label="Your desk in the audition room, with Kiwi the budgie, your manager" draw={(x, w, h, dpr, t) => hall(x, w, h, dpr, t, { line: [], walk: 1, c: HALL })} />}>
+    <Screen title="You are the producer" sub="Kiwi the budgie is your manager. Name your company, then pick a group." art={<Art live label="Your desk in the audition room, with Kiwi the budgie, your manager" draw={(x, w, h, dpr, t) => hall(x, w, h, dpr, t, { walk: 1, c: HALL })} />}>
       <Field label="Company" value={name} max={24} onChange={setName} onDice={() => setName(COMPANIES[++at.current % COMPANIES.length]!)} />
       <p className="px-1 text-center text-sm font-bold">Who is auditioning? Press one to start.</p>
       <GroupPick off={!name.trim()} onPick={(b) => onStart(name.trim(), b)} />

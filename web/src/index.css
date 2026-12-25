@@ -19,49 +19,64 @@
   --color-btnink: var(--btnink);
   --color-tint: var(--tint);
   --color-boy: var(--boy);
+  --color-btnline: var(--btnline);
+  --color-tintline: var(--tintline);
+  --color-boyline: var(--boyline);
+  --color-star: var(--star);
+  --color-cork: var(--cork);
   --font-display: "Fraunces", serif;
 }
 
 :root {
   color-scheme: light;
-  --paper: #fff8fc;
+  --paper: #fffafd;
   /* Game background (required by the brand-tokens check) */
-  --bg: #fff8fc;
-  --ink: #4b2e52;
-  --muted: #7a5c80;
-  --line: #f4d5e6;
-  --line-strong: #e6b7d1;
-  --panel: #ffebf5;
-  --accent: #c2327b;
-  --success: #2f8f68;
-  --warning: #d9660f;
-  --danger: #c92f4e;
-  --btn: #ffb5d6;
-  --btnink: #5c1a45;
-  --tint: #e8defe;
-  --boy: #b5dcfb;
+  --bg: #fffafd;
+  --ink: #33203f;
+  --muted: #69506f;
+  --line: #e2bcd3;
+  --line-strong: #cf98b8;
+  --panel: #ffffff;
+  --accent: #c2256f;
+  --success: #1f7d57;
+  --warning: #c4570a;
+  --danger: #c0213f;
+  --btn: #ff9cc9;
+  --btnline: #d9629b;
+  --btnink: #470f35;
+  --tint: #e3daff;
+  --tintline: #b9a6ea;
+  --boy: #a4d3fb;
+  --boyline: #5f9fd6;
+  --star: #d97706;
+  --cork: #efe3d3;
   font-family: "Manrope", system-ui, sans-serif;
 }
 
-/* At night the same sweets, on soft plum */
+/* At night the same sweets, on deep plum */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --paper: #3d2b52;
-    --bg: #3d2b52;
-    --ink: #fff1f9;
-    --muted: #dcc3e6;
-    --line: #5f4778;
-    --line-strong: #7a5f96;
-    --panel: #4b3664;
+    --paper: #2f2140;
+    --bg: #2f2140;
+    --ink: #fff3fa;
+    --muted: #dcc6e6;
+    --line: #6b5284;
+    --line-strong: #8a6ea6;
+    --panel: #3e2d53;
     --accent: #ffa9d3;
     --success: #8fe3bd;
     --warning: #ffc37d;
     --danger: #ffa3b1;
-    --btn: #ffb5d6;
-    --btnink: #5c1a45;
-    --tint: #64508a;
-    --boy: #b5dcfb;
+    --btn: #ff9cc9;
+    --btnline: #c24f88;
+    --btnink: #470f35;
+    --tint: #5b477f;
+    --tintline: #8f78bd;
+    --boy: #a4d3fb;
+    --boyline: #5f9fd6;
+    --star: #ffbf47;
+    --cork: #54406b;
   }
 }
 

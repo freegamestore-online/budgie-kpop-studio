@@ -1,9 +1,12 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 export { studio as room } from "../art/room.ts";
+import { onCast } from "../art/cast.ts";
 import { type Dancer, portrait } from "../art/stage.ts";
-import type { Mood } from "../art/head.ts";
+import type { Mood } from "../art/look.ts";
 import { type C2, lin } from "../art/kit.ts";
-import { type Group, type Idol, type Part, type State } from "../game/engine.ts";
+import { STAGE_NAMES } from "../game/data.ts";
+import { type Group, type Idol, type Part, rename, type State } from "../game/engine.ts";
+import { goodName } from "../game/talk.ts";
 
 export type View = { k: "audition" | "show" | "form" | "rooms" | "past" | "goals" } | { k: "person" | "group" | "song" | "dance" | "style" | "album" | "goods" | "fans" | "money" | "members" | "release" | "era"; id: number };
 export type Game = { s: State; act: <T>(fn: (s: State) => T) => T; go: (v: View) => void; back: () => void; home: (tab?: number) => void; muted: boolean; say: (t: string) => void };
@@ -47,7 +50,9 @@ export function Art({ draw, live = false, className = "", label, on }: { draw: D
     };
     if (live) loop();
     void document.fonts?.ready.then(() => paint.current());
+    const off = onCast(() => paint.current());
     return () => {
+      off();
       size.disconnect();
       cancelAnimationFrame(raf);
     };
@@ -73,7 +78,7 @@ export function Face({ d, c = "#ffd3e6", mood = "calm", className = "" }: { d: D
         draw={(x, w, h, dpr) => {
           x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#ffffff"], [1, c]]);
           x.fillRect(0, 0, w, h);
-          portrait(x, d, w, h, dpr, mood, 1.12);
+          portrait(x, d, w, h, dpr, mood, 1);
         }}
       />
     </span>
@@ -82,9 +87,9 @@ export function Face({ d, c = "#ffd3e6", mood = "calm", className = "" }: { d: D
 
 type BtnProps = { children: ReactNode; onClick: () => void; kind?: "main" | "soft" | "line"; off?: boolean; className?: string; label?: string; on?: boolean };
 export function Btn({ children, onClick, kind = "soft", off, className = "", label, on }: BtnProps) {
-  const look = on || kind === "main" ? "bg-btn text-btnink shadow-sm" : kind === "soft" ? "bg-tint text-ink" : "border border-line bg-paper text-ink";
+  const look = on || kind === "main" ? "border-btnline bg-btn text-btnink shadow-[0_2px_0_var(--btnline)]" : kind === "soft" ? "border-tintline bg-tint text-ink" : "border-line bg-paper text-ink";
   return (
-    <button type="button" aria-label={label} aria-pressed={on} disabled={off} onClick={onClick} className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-2xl px-2 text-center text-sm leading-tight font-bold transition active:scale-95 disabled:opacity-40 ${look} ${className}`}>
+    <button type="button" aria-label={label} aria-pressed={on} disabled={off} onClick={onClick} className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-2xl border-2 px-2 text-center text-sm leading-tight font-bold transition active:scale-95 disabled:opacity-40 ${look} ${className}`}>
       {children}
     </button>
   );
@@ -179,11 +184,45 @@ export function Tabs({ list, value, onPick }: { list: readonly string[]; value: 
 export function Field({ label, value, onChange, onDice, max = 20 }: { label: string; value: string; onChange: (v: string) => void; onDice?: () => void; max?: number }) {
   return (
     <div className="flex gap-1">
-      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-panel px-3">
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-line bg-panel px-3">
         <span className="shrink-0 text-xs text-muted">{label}</span>
         <input value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} className="h-11 min-w-0 flex-1 bg-transparent text-base font-bold outline-none" />
       </label>
       {onDice ? <Btn onClick={onDice} label={`${label}: suggest another`}>Mix</Btn> : null}
+    </div>
+  );
+}
+/** A future idol can take a stage name. It is used everywhere from then on. */
+export function StageName({ i }: { i: Idol }) {
+  const { act, say } = useGame();
+  const [name, setName] = useState(i.real ? i.n : "");
+  const n = useRef(i.id);
+  useEffect(() => setName(i.real ? i.n : ""), [i.id, i.n, i.real]);
+  const save = () => {
+    const next = name.trim();
+    if (next && !goodName(next)) return say("Please pick another name: letters only, kind words, up to 12.");
+    act((d) => rename(d, i.id, next));
+    say(next ? `${i.real ?? i.n} is now ${next}.` : `${i.real ?? i.n} uses their own name again.`);
+  };
+  return (
+    <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-line bg-panel px-3">
+        <span className="shrink-0 text-xs text-muted">Stage name</span>
+        <input value={name} maxLength={12} autoComplete="off" placeholder={i.real ?? i.n} onChange={(e) => setName(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent text-base font-bold outline-none placeholder:font-normal placeholder:text-muted" />
+      </label>
+      <Btn label="Suggest a stage name" onClick={() => setName(STAGE_NAMES[++n.current % STAGE_NAMES.length]!)}>Mix</Btn>
+      <Btn kind="main" onClick={save}>Save</Btn>
+    </form>
+  );
+}
+/** Five stars to tap. */
+export function Stars({ label, value, onPick }: { label: string; value: number; onPick: (v: number) => void }) {
+  return (
+    <div className="flex items-center rounded-2xl border-2 border-line bg-panel pl-2" role="group" aria-label={label}>
+      <span className="w-16 shrink-0 text-xs font-bold">{label}</span>
+      {[1, 2, 3, 4, 5].map((v) => (
+        <button key={v} type="button" aria-label={`${label}: ${v} of 5`} aria-pressed={v === value} onClick={() => onPick(v)} className={`h-11 min-w-0 flex-1 text-2xl leading-none active:scale-90 side:h-10 ${v <= value ? "text-star" : "text-line"}`}>★</button>
+      ))}
     </div>
   );
 }
@@ -192,7 +231,7 @@ export function GroupPick({ off, onPick }: { off?: boolean; onPick: (boys: boole
   return (
     <div className="grid grid-cols-2 gap-2">
       {[false, true].map((b) => (
-        <button key={String(b)} type="button" disabled={off} onClick={() => onPick(b)} className={`flex min-h-18 flex-col items-center justify-center rounded-3xl border-2 border-paper px-2 text-center font-display text-lg leading-tight font-bold text-btnink shadow-md transition active:scale-95 disabled:opacity-40 ${b ? "bg-boy" : "bg-btn"}`}>
+        <button key={String(b)} type="button" disabled={off} onClick={() => onPick(b)} className={`flex min-h-18 flex-col items-center justify-center rounded-3xl border-2 px-2 text-center font-display text-lg leading-tight font-bold text-btnink transition active:scale-95 disabled:opacity-40 ${b ? "border-boyline bg-boy shadow-[0_3px_0_var(--boyline)]" : "border-btnline bg-btn shadow-[0_3px_0_var(--btnline)]"}`}>
           <span aria-hidden="true" className="text-xl leading-none">♥</span>
           {b ? "Boy group" : "Girl group"}
         </button>
