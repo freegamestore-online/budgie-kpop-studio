@@ -32,7 +32,11 @@ export default defineConfig({
         orientation: "any",
         // A FreeGameStore field, so the type is widened below
         min_viewport_width: 320,
-        icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png", purpose: "any maskable" })),
+        // Written out in full: the store's check reads this file as text
+        icons: [
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+        ],
       } as Record<string, unknown>,
     }),
   ],
