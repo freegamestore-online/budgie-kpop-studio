@@ -1,86 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { LOGO_FONTS, LOGO_LAYOUTS, LOGO_MARKS, logo } from "../art/goods.ts";
-import { dance, MOVES } from "../art/pose.ts";
-import { doll, lineup, perform, type Show as Stage } from "../art/stage.ts";
+import { MOVES } from "../art/pose.ts";
+import { lineup, perform, type Show as Stage } from "../art/stage.ts";
 import { type Player, play, stop } from "../audio/synth.ts";
-import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, STATS, TRAITS } from "../game/data.ts";
-import { balance, coachDay, cover, crew, type Draft, draft, endRound, form, lookOf, MAX_TRAINEES, mixTeams, openShow, pick, rnd, shift, sign, SIGN, SIZE, startPractice, suggest, type Song, type Team, who, won } from "../game/engine.ts";
+import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, STATS } from "../game/data.ts";
+import { balance, coachDay, cover, crew, type Draft, draft, endRound, form, lookOf, mixTeams, mostly, openShow, pick, rnd, shift, side, SIZE, startPractice, suggest, type Song, type Team, who, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Colour, Face, Field, Parts, Pick, room, Screen, step, Tabs, useGame } from "./kit.tsx";
 
 /** Stop the music whenever a screen closes. */
 export const useQuiet = () => useEffect(() => stop, []);
-
-export function Audition() {
-  const { s, act, back, go, muted } = useGame();
-  const [at, setAt] = useState(0);
-  const [doing, setDoing] = useState(-1);
-  const since = useRef(0);
-  useQuiet();
-  const list = s.audition;
-  const i = list[at % Math.max(1, list.length)];
-  if (!i) return (
-    <Screen title="Auditions" onBack={back}>
-      <p className="m-auto text-center text-muted">Everyone has been seen.</p>
-      <Btn kind="main" onClick={back}>Back to the studio</Btn>
-    </Screen>
-  );
-  const seen = (k: number) => !!s.seen[`t${i.id}-${k}`];
-  const test = (k: number) => {
-    if (!seen(k)) act((d) => { d.seen[`t${i.id}-${k}`] = true; d.tests--; });
-    setDoing(k);
-    since.current = performance.now();
-    const p = play(cover([5, 3, 4][k]!), { muted, what: (["verse", "chorus", "rap"] as const)[k]!, low: i.man });
-    window.setTimeout(() => setDoing((x) => (p.beat() >= 8 ? -1 : x)), 5200);
-  };
-  const move = (d: number) => {
-    stop();
-    setDoing(-1);
-    setAt(step(at % list.length, d, list.length));
-  };
-  const full = s.trainees.length >= MAX_TRAINEES;
-  return (
-    <Screen
-      title={`${i.n} ${i.h}`}
-      sub={`${i.age}, ${i.from}`}
-      onBack={back}
-      right={<span className="pr-1 text-right text-xs text-muted">{(at % list.length) + 1} of {list.length}<br />{s.tests} tests left</span>}
-      art={
-        <>
-          <Art
-            live
-            label={`${i.n} at the audition`}
-            draw={(x, w, h, dpr, t) => {
-              room(x, w, h, "#8ecab0", "#f4efe4");
-              const b = (performance.now() - since.current) / 480;
-              if (doing === 1) {
-                const z = Math.min(w / 330, (h * 0.93) / 700);
-                x.save();
-                x.translate(w / 2, h * 0.95);
-                x.scale(z, z);
-                doll(lookOf(i), z * dpr).draw(x, dance(MOVES[(i.id * 3 + Math.floor(b / 8)) % MOVES.length]!, b), "smile");
-                x.restore();
-              } else lineup(x, [lookOf(i)], w, h, dpr, t, 0, doing >= 0 && b % 1 < 0.65 ? "sing" : "smile", 0.95);
-            }}
-          />
-          <Btn onClick={() => move(-1)} label="Previous person" className="absolute top-1/2 left-2 text-xl">‹</Btn>
-          <Btn onClick={() => move(1)} label="Next person" className="absolute top-1/2 right-2 text-xl">›</Btn>
-        </>
-      }
-    >
-      <div className="grid grid-cols-3 gap-1.5">
-        {["Sing", "Dance", "Rap"].map((n, k) => <Btn key={n} on={doing === k} off={!seen(k) && s.tests < 1} onClick={() => test(k)}>{n}</Btn>)}
-      </div>
-      <div className="space-y-1 rounded-xl bg-panel p-2">
-        {STATS.map((n, k) => <Bar key={n} n={n} v={k === 3 || seen(k) ? i.s[k as 0] : null} />)}
-        <p className="truncate text-xs text-muted"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5">
-        <Btn onClick={() => { back(); if (s.trainees.length >= 4 && !s.show && !s.groups.length) go({ k: "show" }); }}>Done, {s.trainees.length} signed</Btn>
-        <Btn kind="main" off={full || s.cash < SIGN} onClick={() => { stop(); setDoing(-1); act((d) => sign(d, i.id)); }}>{full ? "No places left" : `Sign for ${won(SIGN)}`}</Btn>
-      </div>
-    </Screen>
-  );
-}
 
 /** A song played by dancers. Calls back when it ends or is skipped. */
 export function Performance({ show, song, long, title, onEnd }: { show: Stage; song: Song; long: boolean; title: string; onEnd: () => void }) {
@@ -133,6 +61,8 @@ export function Performance({ show, song, long, title, onEnd }: { show: Stage; s
   );
 }
 
+/** Groups are all girls or all boys. */
+const Sides = ({ boys, onPick }: { boys: boolean; onPick: (b: boolean) => void }) => <Tabs list={["Girl group", "Boy group"]} value={boys ? 1 : 0} onPick={(i) => onPick(i === 1)} />;
 const TEAM = [["#e8505b", "#ffb0a0"], ["#3a6fd8", "#9fd0ff"], ["#e0a030", "#ffe39a"]] as const;
 const LETTER = ["A", "B", "C"];
 export function ShowFlow() {
@@ -140,21 +70,24 @@ export function ShowFlow() {
   const [turn, setTurn] = useState(0);
   const [stage, setStage] = useState<"walk" | "marks" | "table">("walk");
   const [coach, setCoach] = useState([0, 1, 2]);
+  const [boys, setBoys] = useState(() => mostly(s.trainees));
+  const pool = side(s, boys);
   const show = s.show;
   if (!show) return (
     <Screen
       title="Survival show"
       sub="Private, just for your company"
       onBack={back}
-      art={<Art live label="Your trainees" draw={(x, w, h, dpr, t) => { room(x, w, h, "#4a3a78", "#c9b8e8"); lineup(x, cast(s.trainees.slice(0, 9)), w, h, dpr, t, 0, "smile"); }} />}
+      art={<Art live label="Your trainees" draw={(x, w, h, dpr, t) => { room(x, w, h, "#4a3a78", "#c9b8e8"); lineup(x, cast(pool.slice(0, 9)), w, h, dpr, t, 0, "smile"); }} />}
     >
+      {side(s, !boys).length ? <Sides boys={boys} onPick={setBoys} /> : null}
       <ul className="list-disc space-y-1 rounded-xl bg-panel p-3 pl-7 text-sm">
         <li>Split your trainees into teams and pick a hit song for each.</li>
         <li>Send them to coaches for three days.</li>
         <li>Watch them perform, see who works well together, give a heart.</li>
         <li>After three rounds, choose your line-up.</li>
       </ul>
-      <Btn kind="main" off={s.trainees.length < 4} onClick={() => act(openShow)}>{s.trainees.length < 4 ? "You need 4 trainees" : "Start round 1"}</Btn>
+      <Btn kind="main" off={pool.length < 4} onClick={() => act((d) => openShow(d, boys))}>{pool.length < 4 ? `You need 4 ${boys ? "boys" : "girls"}` : "Start round 1"}</Btn>
     </Screen>
   );
   const teams = show.teams;
@@ -180,7 +113,7 @@ export function ShowFlow() {
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         <Btn onClick={() => act((d) => mixTeams(d, teams.length))}>Mix them</Btn>
-        <Btn off={s.trainees.length < 6} onClick={() => act((d) => mixTeams(d, teams.length === 3 ? 2 : 3))}>{teams.length === 3 ? "2 teams" : "3 teams"}</Btn>
+        <Btn off={teams.flatMap((t) => t.ids).length < 6} onClick={() => act((d) => mixTeams(d, teams.length === 3 ? 2 : 3))}>{teams.length === 3 ? "2 teams" : "3 teams"}</Btn>
         <Btn kind="main" off={teams.some((t) => t.ids.length < 2)} onClick={() => act(startPractice)}>Practise</Btn>
       </div>
     </Screen>
@@ -269,22 +202,25 @@ export function ShowFlow() {
 export function Form() {
   const { s, act, back, home, go } = useGame();
   const [d, setD] = useState<Draft>(() => draft(structuredClone(s)));
-  const [size, setSize] = useState(Math.min(5, s.trainees.length));
+  const [boys, setBoys] = useState(() => (s.show?.phase === "done" && side(s, !!s.show.boys).length > 1 ? !!s.show.boys : mostly(s.trainees)));
+  const pool = side(s, boys);
+  const [size, setSize] = useState(Math.min(5, pool.length));
   const [page, setPage] = useState(0);
   const m = crew(s, d.ids);
   const b = balance(s, m);
   const points = s.show?.points ?? {};
-  const list = [...s.trainees].sort((a, z) => (points[z.id] ?? 0) - (points[a.id] ?? 0));
+  const list = [...pool].sort((a, z) => (points[z.id] ?? 0) - (points[a.id] ?? 0));
   const flip = (id: number) => setD({ ...d, ids: d.ids.includes(id) ? d.ids.filter((x) => x !== id) : d.ids.length < size ? [...d.ids, id] : d.ids });
-  const max = Math.min(SIZE[1], s.trainees.length);
+  const max = Math.min(SIZE[1], pool.length);
   const c = CONCEPTS[d.concept]!;
   const tone = (c1: string, c2: string) => setD({ ...d, c1, c2, logo: { ...d.logo, c: c1, c2 } });
   const picked = d.ids.length === size;
   return page === 0 ? (
     <Screen title="Choose the line-up" sub={Object.keys(points).length ? "Best of the survival show first" : `${d.ids.length} of ${size} picked`} onBack={back}>
+      {side(s, !boys).length > 1 ? <Sides boys={boys} onPick={(b) => { setBoys(b); setSize(Math.min(5, side(s, b).length)); setD({ ...d, ids: [] }); }} /> : null}
       <div className="flex gap-1.5">
         <Pick label="Members" value={size} className="flex-1" onStep={(k) => { const n = Math.max(SIZE[0], Math.min(max, size + k)); setSize(n); setD({ ...d, ids: d.ids.slice(0, n) }); }} />
-        <Btn onClick={() => setD({ ...d, ids: suggest(s, size) })}>Suggest</Btn>
+        <Btn onClick={() => setD({ ...d, ids: suggest(s, size, boys) })}>Suggest</Btn>
       </div>
       <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-1 side:grid-cols-8">
         {list.map((i) => {

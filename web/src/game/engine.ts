@@ -23,18 +23,24 @@ export type Group = {
   era: Era; past: Era[]; plan: number; stick: Stick; goods: Goods[]; tee: { c: string; pat: number }; card: { bg: number; mood: number }; letters: Letter[]; promise?: { week: number; title: string }; born: number; log: string[];
 };
 export type Team = { ids: number[]; song: number; learn: Four; mood: number; log: string; score?: number; parts?: Part[]; mvp?: number; heart?: number; sparks: { a: number; b: number; v: number }[] };
-export type Show = { round: number; phase: "teams" | "practice" | "perform" | "wait" | "done"; day: number; teams: Team[]; points: Record<number, number>; next: number };
+/** Trainees of one kind only: all girls or all boys. */
+export type Show = { boys?: boolean; round: number; phase: "teams" | "practice" | "perform" | "wait" | "done"; day: number; teams: Team[]; points: Record<number, number>; next: number };
+/** The audition room. Everyone says hello, then everyone sings, then everyone dances, then you choose. */
+export type Hall = { boys: boolean; step: 0 | 1 | 2 | 3; at: number; song: number; rate: Record<number, Four>; asked: Record<number, number[]> };
 export type Past = { name: string; fandom: string; c1: string; c2: string; logo: Logo; weeks: number; best: number; fans: number; why: string };
 export type Row = { t: string; by: string; heat: number; mine?: number };
 export type State = {
   v: 1; company: string; r: number; next: number; week: number; cash: number; trainees: Idol[]; signed: Idol[]; groups: Group[]; past: Past[]; trend: number;
-  show?: Show; audition: Idol[]; tests: number; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
+  show?: Show; hall?: Hall; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
 };
 
 export const START = 100;
 export const SIGN = 1;
 export const AUDITION = 3;
 export const MAX_TRAINEES = 16;
+/** How many people stand in the line at one audition. */
+export const LINE = 14;
+export const AGES: [number, number] = [15, 19];
 export const MAX_GROUPS = 6;
 /** Below this the public walks away and the group goes bankrupt. */
 export const FLOP = 45;
@@ -64,14 +70,14 @@ function shuffle<T>(s: { r: number }, a: readonly T[]): T[] {
   return o;
 }
 
-export function begin(company: string, seed: number): State {
+export function begin(company: string, seed: number, boys = false): State {
   const s: State = {
-    v: 1, company, r: seed | 0, next: 1, week: 1, cash: START, trainees: [], signed: [], groups: [], past: [], trend: 0, audition: [], tests: 8, bonds: {}, seen: {},
+    v: 1, company, r: seed | 0, next: 1, week: 1, cash: START, trainees: [], signed: [], groups: [], past: [], trend: 0, audition: [], bonds: {}, seen: {},
     rooms: [0, 0, 0, 0], chart: [], news: [`${company} opens its doors.`], goals: [], helped: 0,
   };
   s.trend = int(s, 0, GENRES.length - 1);
   s.chart = RIVALS.slice(0, 9).map((by) => ({ t: songName(s), by, heat: 20 + rnd(s) * 70 }));
-  hold(s, true);
+  hold(s, true, boys);
   return s;
 }
 export const songName = (s: { r: number }) => `${pick(s, TITLES_A)} ${pick(s, TITLES_B)}`;
@@ -99,23 +105,45 @@ function person(s: State, n: (typeof NAMES)[number]): Idol {
   };
   const c = pick(s, ["#7fb8a0", "#e2a24f", "#8c9fd4", "#d98a92", "#f0ead8", "#5a6680"]);
   const fit: Fit = { hair, hairC, tipC: "", lip, shadow: "", gem: 0, top: pick(s, [0, 3, 7, 0]), coat: 0, bottom: pick(s, [0, 5, 1]), shoes: 0, acc: 0, c1: c, c2: "#2a2d3c", c3: pick(s, ["#39405a", "#4a4a55", "#2f3a48"]), pat: 0 };
-  return { id: s.next++, n: n.n, h: n.h, man: n.man, from: n.from, age: int(s, 18, 23), look, s: st, trait: int(s, 0, TRAITS.length - 1), en: 100, fit };
+  return { id: s.next++, n: n.n, h: n.h, man: n.man, from: n.from, age: int(s, ...AGES), look, s: st, trait: int(s, 0, TRAITS.length - 1), en: 100, fit };
 }
-/** Hold an audition: twelve people walk in. The first is free. */
-export function hold(s: State, free = false): boolean {
-  if (!free) {
-    if (s.cash < AUDITION) return false;
-    s.cash -= AUDITION;
-  }
+/** Hold an audition for girls or for boys, never both. The first is free. */
+export function hold(s: State, free = false, boys = s.hall?.boys ?? false): boolean {
   const used = new Set([...s.trainees, ...s.signed].map((i) => i.n));
-  const open = NAMES.filter((n) => !used.has(n.n));
+  const open = shuffle(s, NAMES.filter((n) => n.man === boys && !used.has(n.n)));
+  if (!open.length || (!free && s.cash < AUDITION)) return false;
+  if (!free) s.cash -= AUDITION;
   // Mostly Korea and Japan, then China, Thailand and Korean trainees raised abroad
-  const take = (test: (n: (typeof NAMES)[number]) => boolean, k: number) => shuffle(s, open.filter(test)).slice(0, k);
-  const list = [...take((n) => n.from === "Korea", 5), ...take((n) => n.from === "Japan", 3), ...take((n) => n.from === "China", 2), ...take((n) => n.from === "Thailand", 1), ...take((n) => n.from.startsWith("Seoul"), 1)];
+  const want = { Korea: 6, Japan: 4, China: 2, Thailand: 1, Seoul: 1 };
+  const list = Object.entries(want).flatMap(([from, k]) => open.filter((n) => n.from.startsWith(from)).slice(0, k));
+  list.push(...open.filter((n) => !list.includes(n)).slice(0, LINE - list.length));
   s.audition = shuffle(s, list).map((n) => person(s, n));
-  s.tests = 8;
+  s.hall = { boys, step: 0, at: 0, song: 0, rate: {}, asked: {} };
   return true;
 }
+export const rated = (s: State, id: number) => (s.hall?.rate[id] ?? []).reduce((a, v) => a + v, 0);
+/** Give one to five stars for singing, dance, emotion or visuals. */
+export function rate(s: State, id: number, k: number, v: number) {
+  if (s.hall) (s.hall.rate[id] ??= [0, 0, 0, 0])[k as 0] = v;
+}
+/** Call the next person, or move on to the next part once everyone has had a turn. */
+export function callNext(s: State) {
+  const h = s.hall!;
+  if (++h.at < s.audition.length && h.step < 3) return;
+  h.at = 0;
+  h.step = Math.min(3, h.step + 1) as Hall["step"];
+}
+/** Sign the chosen ones and send the others home. */
+export function finish(s: State, ids: number[]) {
+  for (const id of ids) sign(s, id);
+  s.audition = [];
+  s.hall = undefined;
+}
+/** Free trainees of one kind, since groups are all girls or all boys. */
+export const side = (s: State, boys: boolean) => s.trainees.filter((i) => i.man === boys);
+/** Whoever there is more of. */
+export const mostly = (m: Idol[]) => m.filter((i) => i.man).length * 2 > m.length;
+
 export function sign(s: State, id: number): boolean {
   const i = s.audition.find((a) => a.id === id);
   if (!i || s.trainees.length >= MAX_TRAINEES || s.cash < SIGN) return false;
@@ -174,8 +202,8 @@ export function balance(s: State, m: Idol[]): Balance {
   return { total, roles, team: Math.round(team), notes };
 }
 /** A good line-up of a given size, for a one-tap start. */
-export function suggest(s: State, n: number): number[] {
-  const left = [...s.trainees];
+export function suggest(s: State, n: number, boys = mostly(s.trainees)): number[] {
+  const left = side(s, boys);
   const got: Idol[] = [];
   while (got.length < n && left.length) {
     const next = left.map((c) => ({ c, v: got.length ? balance(s, [...got, c]).total + mean(c.s) * 0.2 : Math.max(...c.s) })).sort((a, b) => b.v - a.v)[0]!.c;
@@ -337,13 +365,13 @@ export function draft(s: State): Draft {
 }
 export function form(s: State, d: Draft): Group | undefined {
   const m = crew(s, d.ids).filter((i) => s.trainees.includes(i));
-  if (m.length < SIZE[0] || m.length > SIZE[1] || s.cash < d.purse || s.groups.length >= MAX_GROUPS) return;
+  if (m.some((i) => i.man !== m[0]!.man) || m.length < SIZE[0] || m.length > SIZE[1] || s.cash < d.purse || s.groups.length >= MAX_GROUPS) return;
   s.cash -= d.purse;
   s.trainees = s.trainees.filter((i) => !m.includes(i));
   s.signed.push(...m);
   if (s.show) {
     for (const t of s.show.teams) t.ids = t.ids.filter((id) => !d.ids.includes(id));
-    if (s.show.phase === "done" || s.trainees.length < 4) s.show = undefined;
+    if (s.show.phase === "done" || side(s, !!s.show.boys).length < 4) s.show = undefined;
   }
   const g: Group = {
     id: s.next++, name: d.name.trim() || "New Group", fandom: d.fandom.trim() || "Friends", c1: d.c1, c2: d.c2, members: m.map((i) => i.id), leader: [...m].sort((a, b) => b.age - a.age || b.s[3] - a.s[3])[0]!.id, logo: d.logo,
@@ -480,7 +508,7 @@ export function letter(s: State, g: Group, text: string, weeks: number) {
   const m = crew(s, g.members);
   const beep = ["Beep! ", "Bzzt! ", "", "Whirr. ", ""];
   const mood = weeks
-    ? [`Album in ${weeks} weeks! Setting 400 alarms.`, "My fan is spinning so fast right now.", `Saving battery for ${g.name}.`, "Countdown program started."]
+    ? [`Album in ${weeks === 1 ? "1 week" : `${weeks} weeks`}! Setting 400 alarms.`, "My fan is spinning so fast right now.", `Saving battery for ${g.name}.`, "Countdown program started."]
     : [`${pick(s, m).n} wrote that part, I can tell.`, `I read this ${int(s, 12, 900)} times.`, "Saved to permanent memory.", `${g.fandom} forever, version 2.0.`, "My screen is leaking. Is this crying?"];
   const quote = text.split(/\s+/).filter((w) => w.length > 5)[0]?.replace(/[^\p{L}\p{N}]/gu, "");
   const replies = shuffle(s, [...mood, ...(quote ? [`"${quote}"? Now I feel things in my circuits.`] : [])]).slice(0, 4).map((r) => pick(s, beep) + r);
@@ -496,16 +524,17 @@ export const letterText = (g: Group, m: Idol[], k: number, weeks: number) =>
   LETTERS[k]!.text.replace("{fandom}", g.fandom).replace("{when}", weeks === 1 ? "1 week" : `${weeks} weeks`).replace("{member}", m[k % m.length]?.n ?? "someone");
 
 // ---------- the survival show ----------
-export function openShow(s: State): boolean {
-  if (s.trainees.length < 4 || s.show) return false;
-  s.show = { round: 1, phase: "teams", day: 1, teams: [], points: {}, next: s.week };
-  mixTeams(s, s.trainees.length >= 9 ? 3 : 2);
+export function openShow(s: State, boys = mostly(s.trainees)): boolean {
+  const n = side(s, boys).length;
+  if (n < 4 || s.show) return false;
+  s.show = { boys, round: 1, phase: "teams", day: 1, teams: [], points: {}, next: s.week };
+  mixTeams(s, n >= 9 ? 3 : 2);
   return true;
 }
 const blank = (ids: number[], song: number): Team => ({ ids, song, learn: [10, 10, 10, 10], mood: 50, log: "", sparks: [] });
 export function mixTeams(s: State, n: number) {
   const show = s.show!;
-  const ids = shuffle(s, s.trainees.map((i) => i.id));
+  const ids = shuffle(s, side(s, !!show.boys).map((i) => i.id));
   const songs = shuffle(s, COVER_SONGS.map((_, i) => i));
   show.teams = Array.from({ length: n }, (_, k) => blank(ids.filter((_, i) => i % n === k), show.teams[k]?.song ?? songs[k]!));
 }
@@ -751,10 +780,34 @@ export function helpSong(s: State, g: Group) {
 }
 export function helpDance(s: State, g: Group) {
   const want = [CONCEPTS[g.era.concept]!.feel, GENRES[g.era.song.genre]!.feel];
-  g.era.moves = shuffle(s, MOVES.map((v, i) => ({ v, i })).filter(({ v }) => want.includes(v.feel)).map(({ i }) => i)).slice(0, 4);
+  const [fit, rest] = [true, false].map((yes) => shuffle(s, MOVES.flatMap((v, i) => (want.includes(v.feel) === yes ? [i] : []))));
+  g.era.moves = [...fit!, ...rest!].slice(0, 4);
   g.era.form = g.members.length < 4 ? 1 : 0;
 }
 export function helpStyle(s: State, g: Group) {
   const cols = pick(s, CONCEPTS[g.era.concept]!.cols);
   for (const i of crew(s, g.members)) g.era.fits[i.id] = dress(s, i, g.era.concept, cols);
+}
+
+/** Bring a save from an earlier version up to date. Groups that already mix girls and boys stay together. */
+export function renew(s: State): State {
+  for (const i of everyone(s)) i.age = Math.min(i.age, AGES[1]);
+  // The house choreographer could once leave a dance with only three parts
+  for (const e of eras(s)) for (let k = 0; e.moves.length < 4; k++) if (!e.moves.includes(k)) e.moves.push(k);
+  if (s.audition.length && !s.hall) {
+    s.audition = [];
+    s.cash += AUDITION;
+  }
+  const show = s.show;
+  if (show && show.boys === undefined) {
+    show.boys = mostly(s.trainees);
+    const pool = side(s, show.boys);
+    if (pool.length < 4) s.show = undefined;
+    else if (pool.length < s.trainees.length && show.phase !== "done") {
+      show.phase = show.phase === "wait" ? "wait" : "teams";
+      show.day = 1;
+      mixTeams(s, pool.length < 6 || show.teams.length < 3 ? 2 : 3);
+    }
+  }
+  return s;
 }
