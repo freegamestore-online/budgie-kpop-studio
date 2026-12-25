@@ -68,7 +68,7 @@ export function Members({ id }: { id: number }) {
       art={<Art label={i.n} draw={(x, w, h, dpr) => { room(x, w, h, g.c1, light(g.c2, 0.5)); portrait(x, { id: i.id, look: i.look, fit: g.era.fits[i.id] ?? i.fit }, w, h, dpr, "smile", 0.95); }} />}
     >
       <Row m={m} fits={g.era.fits} value={i.id} onPick={setAt} />
-      <div className="rounded-xl bg-panel p-2">{STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}</div>
+      <div className="rounded-2xl bg-panel p-2">{STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}</div>
       <p className="px-1 text-xs leading-tight">
         {pals[0] ? <>Closest to <b>{pals[0].o.n}</b>. </> : null}
         {pals.at(-1) && pals.at(-1)!.v < 42 && known(s, i.id, pals.at(-1)!.o.id) ? <>Clashes with <b>{pals.at(-1)!.o.n}</b>. </> : null}
@@ -152,7 +152,7 @@ export function Album({ id }: { id: number }) {
   if (!g) return null;
   const c = g.era.cover;
   return (
-    <Screen title="Album cover" sub={g.era.song.title} onBack={back} art={<Art label="Album cover" draw={(x, w, h, dpr) => { room(x, w, h, light(g.c1, 0.6), "#f4efe8"); sleeve(x, g, m, c, g.era.song.title, w / 2, h / 2, Math.min(w, h) * 0.45, dpr); }} />}>
+    <Screen title="Album cover" sub={g.era.song.title} onBack={back} art={<Art label="Album cover" draw={(x, w, h, dpr) => { room(x, w, h, light(g.c1, 0.6), "#fdeaf4"); sleeve(x, g, m, c, g.era.song.title, w / 2, h / 2, Math.min(w, h) * 0.45, dpr); }} />}>
       <Field label="Title" value={g.era.song.title} max={24} onChange={(v) => set((e) => { e.song.title = v; })} />
       <Pick label="Background" value={COVERS[c.bg]} onStep={(k) => set((e) => { e.cover.bg = step(c.bg, k, COVERS.length); })} />
       <Pick label="Picture" value={COVER_ART[c.art]} onStep={(k) => set((e) => { e.cover.art = step(c.art, k, COVER_ART.length); })} />
@@ -227,7 +227,7 @@ export function GoodsRoom({ id }: { id: number }) {
           draw={(x, w, h, dpr, t) => {
             const r = Math.min(w, h) * 0.42;
             if (tab === 1) {
-              x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#1c1233"], [1, "#3a2658"]]);
+              x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#8f78d6"], [1, "#e7a3d0"]]);
               x.fillRect(0, 0, w, h);
               for (let i = 0; i < 4; i++) robot(x, w * [0.1, 0.27, 0.73, 0.9][i]!, h - r * 0.12, r * 0.2, light(g.c1, 0.3), i, t);
               x.save();
@@ -237,7 +237,7 @@ export function GoodsRoom({ id }: { id: number }) {
               x.restore();
               return;
             }
-            room(x, w, h, light(g.c1, 0.65), "#f6f1ea");
+            room(x, w, h, light(g.c1, 0.65), "#fdeaf4");
             if (tab === 0) {
               x.fillStyle = "#ffffff";
               x.beginPath();
@@ -293,7 +293,7 @@ export function GoodsRoom({ id }: { id: number }) {
           <Pick label="Pattern" value={PATS[g.tee.pat]} onStep={(d) => edit((x) => { x.tee.pat = step(x.tee.pat, d, PATS.length); })} />
           <Colour label="Shirt" value={g.tee.c} onPick={(c) => edit((x) => { x.tee.c = c; })} />
         </div>
-      ) : <p className="rounded-xl bg-panel p-2 text-sm">Uses the cover from your latest era. {g.era.result || g.past.length ? "Fans can order it now." : "It starts selling after the first release."}</p>}
+      ) : <p className="rounded-2xl bg-panel p-2 text-sm">Uses the cover from your latest era. {g.era.result || g.past.length ? "Fans can order it now." : "It starts selling after the first release."}</p>}
       {item ? <Tabs list={["Low price", "Fair price", "High price"]} value={item.price} onPick={(p) => edit((x) => { x.goods[k]!.price = p; })} /> : null}
     </Screen>
   );
@@ -315,8 +315,8 @@ export function Fans({ id }: { id: number }) {
   const last = g.letters[0];
   if (read && last) return (
     <Screen title={`${g.fandom} write back`} sub="Robot fans, all of them" onBack={() => setRead(false)} art={<Art live label="Robot fans" draw={(x, w, h, _d, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); const r = Math.min(w / 11, h / 5); for (let i = 0; i < 5; i++) { stick(x, g.stick, w * (0.14 + i * 0.18) + r * 1.1, h * 0.62 - r * 1.6, r * 0.5, 0.8, g.logo); robot(x, w * (0.14 + i * 0.18), h * 0.72, r, i % 2 ? g.c1 : g.c2, i, t); } }} />}>
-      <p className="line-clamp-3 rounded-xl border border-line p-2 text-sm">{last.text}</p>
-      <ul className="space-y-1">{last.replies.map((r, i) => <li key={i} className="rounded-xl rounded-bl-none bg-tint px-3 py-1.5 text-sm">{r}</li>)}</ul>
+      <p className="line-clamp-3 rounded-2xl border border-line p-2 text-sm">{last.text}</p>
+      <ul className="space-y-1">{last.replies.map((r, i) => <li key={i} className="rounded-2xl rounded-bl-none bg-tint px-3 py-1.5 text-sm">{r}</li>)}</ul>
       <Btn kind="main" onClick={() => setRead(false)}>Done</Btn>
     </Screen>
   );
@@ -325,8 +325,8 @@ export function Fans({ id }: { id: number }) {
     <Screen title={`Letter to ${g.fandom}`} sub={`${big(g.fans)} robot fans, love ${Math.round(g.love)}`} onBack={back} right={last ? <Btn kind="line" onClick={() => setRead(true)}>Replies</Btn> : null}>
       <Tabs list={LETTERS.map((l) => l.n)} value={kind} onPick={setKind} />
       {date ? <Pick label="Album comes out" value={`In ${weeks} ${weeks === 1 ? "week" : "weeks"}, week ${s.week + weeks}`} onStep={(k) => setWeeks(Math.max(1, Math.min(6, weeks + k)))} note="Release it that week to keep the promise" /> : null}
-      {promise ? <p className="rounded-xl bg-panel p-2 text-sm font-bold">{promise}</p> : null}
-      {kind === 0 && !can && !promise ? <p className="rounded-xl bg-panel p-2 text-sm">Start a new era first, then you can announce its album.</p> : null}
+      {promise ? <p className="rounded-2xl bg-panel p-2 text-sm font-bold">{promise}</p> : null}
+      {kind === 0 && !can && !promise ? <p className="rounded-2xl bg-panel p-2 text-sm">Start a new era first, then you can announce its album.</p> : null}
       <textarea aria-label="Your letter" value={text} maxLength={280} onChange={(e) => setText(e.target.value)} className="min-h-0 flex-1 resize-none rounded-2xl border border-line bg-panel p-4 font-display text-base leading-relaxed outline-none" />
       <Btn kind="main" off={!text.trim() || (kind === 0 && !can)} onClick={() => { act((d) => letter(d, d.groups.find((q) => q.id === id)!, text.trim(), date ? weeks : 0)); setRead(true); }}>Send the letter</Btn>
     </Screen>
@@ -364,13 +364,13 @@ export function Release({ id }: { id: number }) {
         <p className="text-sm">What your team thinks before the big day:</p>
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
           {j.parts.map((p) => (
-            <li key={p.n} className="rounded-xl bg-panel px-3 py-1.5">
+            <li key={p.n} className="rounded-2xl bg-panel px-3 py-1.5">
               <div className="flex justify-between text-sm font-bold"><span>{p.n}</span><span className={p.max && p.got / p.max < 0.45 ? "text-danger" : ""}>{p.max ? mark3((p.got / p.max) * 115) : p.got > 0 ? "Helps" : "Hurts"}</span></div>
               <div className="text-xs leading-tight text-muted">{p.why}</div>
             </li>
           ))}
         </ul>
-        <p className={`rounded-xl p-2 text-sm font-bold ${j.total < FLOP + 4 ? "border-2 border-danger" : "bg-panel"}`}>{j.total < FLOP + 4 ? "This could flop. A flop bankrupts the group." : j.total < 55 ? "Risky, but it may work." : j.total < 72 ? "This has a good chance." : "This could be a hit."}</p>
+        <p className={`rounded-2xl p-2 text-sm font-bold ${j.total < FLOP + 4 ? "border-2 border-danger" : "bg-panel"}`}>{j.total < FLOP + 4 ? "This could flop. A flop bankrupts the group." : j.total < 55 ? "Risky, but it may work." : j.total < 72 ? "This has a good chance." : "This could be a hit."}</p>
         <Btn kind="main" off={g.purse < cost} onClick={() => { const copy = structuredClone(g); const res = act((d) => drop(d, d.groups.find((q) => q.id === id)!)); if (res) setRun({ g: copy, show: stageOf(copy, structuredClone(m)), song: copy.era.song, res }); }}>{g.purse < cost ? "Not enough money. Invest first." : "Release it and go on stage"}</Btn>
       </Screen>
     );
@@ -398,8 +398,8 @@ export function Release({ id }: { id: number }) {
       }
     >
       <Parts parts={res.parts} />
-      {flop ? <p className="rounded-xl bg-panel p-2 text-sm">The money ran out and the group broke up. The members are trainees again, so you can start over with what you learned.</p> : (
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-panel p-2 text-center text-xs text-muted">
+      {flop ? <p className="rounded-2xl bg-panel p-2 text-sm">The money ran out and the group broke up. The members are trainees again, so you can start over with what you learned.</p> : (
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-panel p-2 text-center text-xs text-muted">
           <span><b className="block text-base text-ink">{won(res.money)}</b>earned</span>
           <span><b className="block text-base text-ink">+{big(res.fans)}</b>new fans</span>
           <span><b className="block text-base text-ink">{res.rank ? `No. ${res.rank}` : "None"}</b>on the chart</span>
