@@ -1,10 +1,10 @@
 @import "tailwindcss";
 @import "@freegamestore/games/theme.css";
-
-/* Tailwind scans the games SDK build for its class names (@freegamestore/games). */
 @source "../node_modules/@freegamestore/games/dist";
 
-/* Token utilities: bg-panel, text-ink, text-muted, border-line, text-accent, text-danger, … */
+/* Side by side layout: phones held sideways, and wide windows. */
+@custom-variant side (@media ((max-height: 480px) and (min-width: 540px)) or (min-width: 900px));
+
 @theme inline {
   --color-paper: var(--paper);
   --color-panel: var(--panel);
@@ -15,60 +15,53 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-btn: var(--btn);
+  --color-btnink: var(--btnink);
+  --color-tint: var(--tint);
   --font-display: "Fraunces", serif;
 }
 
-/* Fonts loaded via <link> in index.html (Manrope + Fraunces from Google Fonts) */
-
 :root {
-  /* Neutrals */
+  color-scheme: light;
   --paper: #ffffff;
+  /* Game background (required by the brand-tokens check) */
+  --bg: #ffffff;
   --ink: #1a1a1a;
-  --muted: #6b7280;
+  --muted: #5b6370;
   --line: #e5e7eb;
   --line-strong: #d1d5db;
-  --panel: #f9fafb;
-
-  /* Status */
+  --panel: #f4f6f3;
+  --accent: #15803d;
   --success: #16a34a;
   --warning: #d97706;
   --danger: #dc2626;
-
-  /* Accent */
-  --accent: #2563eb;
-  --accent-soft: #eff6ff;
-
-  /* Layout */
-  --radius: 1.25rem;
-
-  /* Game background (required by the brand-tokens check) */
-  --bg: #ffffff;
-
-  /* Fonts */
+  --btn: #15803d;
+  --btnink: #ffffff;
+  --tint: #dcf3e0;
   font-family: "Manrope", system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --paper: #0f0f0f;
+    --bg: #0f0f0f;
     --ink: #f5f5f5;
-    --muted: #9ca3af;
+    --muted: #a3abb8;
     --line: #2d2d2d;
     --line-strong: #404040;
-    --panel: #1a1a1a;
-
+    --panel: #1b1d1b;
+    --accent: #4ade80;
     --success: #22c55e;
     --warning: #fbbf24;
-    --danger: #ef4444;
-
-    --accent-soft: #1a2e26;
-
-    /* Game background (required by the brand-tokens check) */
-    --bg: #0f0f0f;
+    --danger: #f87171;
+    --btn: #4ade80;
+    --btnink: #08210f;
+    --tint: #17351f;
   }
 }
 
-/* Games are fullscreen — no document scroll, no text selection */
+/* The game fills the window: the page itself never scrolls */
 html {
   height: 100%;
   overflow: hidden;
@@ -86,9 +79,22 @@ body {
   touch-action: pan-x pan-y;
 }
 
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 #root {
   height: 100%;
   overflow: hidden;
+}
+
+/* Keep clear of notches when the phone is on its side */
+#root > .fixed {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 /* Mobile app frame: keep browser zoom and page overflow out of app gestures. */

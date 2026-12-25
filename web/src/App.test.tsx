@@ -1,24 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
-import App from "./App";
-import { ROUNDS } from "./lib/orbs";
+import { beforeEach, expect, test } from "vitest";
+import App from "./App.tsx";
 
-describe("App", () => {
-  beforeEach(() => localStorage.clear());
+beforeEach(() => localStorage.clear());
 
-  it("opens on the start screen", () => {
-    render(<App />);
-    expect(screen.getByRole("button", { name: /^play$/i })).toBeTruthy();
-  });
-
-  it("plays through every orb and shows the result screen", () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /^play$/i }));
-    for (let i = 0; i < ROUNDS; i++) {
-      fireEvent.click(screen.getByRole("button", { name: /^orb \d+ of/i }));
-    }
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /play again/i })).toBeTruthy();
-    expect(Number(localStorage.getItem("Budgie K-pop Studio-best"))).toBeGreaterThan(0);
-  });
+test("you name your company, and it is still there after a reload", () => {
+  const first = render(<App />);
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Seed House" } });
+  fireEvent.click(screen.getByText("Open the studio"));
+  expect(screen.getByText("Seed House")).toBeInTheDocument();
+  expect(screen.getByText("Hold auditions")).toBeInTheDocument();
+  first.unmount();
+  render(<App />);
+  expect(screen.getByText("Seed House")).toBeInTheDocument();
 });

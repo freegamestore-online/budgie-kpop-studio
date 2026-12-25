@@ -1,8 +1,14 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+const fonts = (host: string, cacheName: string) => ({
+  urlPattern: new RegExp(`^https://${host}/.*`, "i"),
+  handler: "CacheFirst" as const,
+  options: { cacheName, expiration: { maxEntries: 10, maxAgeSeconds: 31536000 }, cacheableResponse: { statuses: [0, 200] } },
+});
 
 export default defineConfig({
   plugins: [
@@ -11,55 +17,24 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2,wasm,json}"],
+        globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2,json}"],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-stylesheets",
-              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "google-fonts-webfonts",
-              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
+        runtimeCaching: [fonts("fonts\\.googleapis\\.com", "google-fonts"), fonts("fonts\\.gstatic\\.com", "gstatic-fonts")],
       },
-      // `min_viewport_width` is a FreeGameStore-specific compliance field
-      // (read by @freegamestore/compliance viewport-support check), not a
-      // standard PWA manifest member — vite-plugin-pwa's ManifestOptions
-      // type rejects it, so we widen the type to allow the extra key. The
-      // field passes through to the emitted manifest.webmanifest; browsers
-      // ignore unknown members.
       manifest: {
         name: "Budgie K-pop Studio",
-        short_name: "Budgie K-pop Studio",
-        description: "Budgie K-pop Studio — free forever",
+        short_name: "K-pop Studio",
+        description: "Run your own K-pop company and make your groups stars.",
         start_url: "/",
         display: "standalone",
-        background_color: "#0f0f0f",
-        theme_color: "#2563eb",
+        background_color: "#ffffff",
+        theme_color: "#15803d",
         orientation: "any",
-        min_viewport_width: 360,
-        icons: [
-          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
-        ],
+        // A FreeGameStore field, so the type is widened below
+        min_viewport_width: 320,
+        icons: [192, 512].map((s) => ({ src: `/icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png", purpose: "any maskable" })),
       } as Record<string, unknown>,
     }),
   ],
-  test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: "./src/test/setup.ts",
-  },
+  test: { environment: "jsdom", globals: true, setupFiles: "./src/test/setup.ts", include: ["src/App.test.tsx", "src/test/*.test.ts"] },
 });

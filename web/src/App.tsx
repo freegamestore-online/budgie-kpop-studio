@@ -1,139 +1,157 @@
-import {
-  GameAuth,
-  GameResultScreen,
-  GameShell,
-  GameTopbar,
-  ScorePopup,
-  StartScreen,
-  useHaptics,
-  useParticles,
-  useShake,
-} from "@freegamestore/games";
-import { useRef, useState } from "react";
-import { useHighScore } from "./hooks/useHighScore";
-import { nextOrb, pointsFor, ROUNDS } from "./lib/orbs";
+import { GameConfirm, GameShell, GameTopbar, useSound } from "@freegamestore/games";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { budgie } from "./art/budgie.ts";
+import { stop } from "./audio/synth.ts";
+import { COMPANIES } from "./game/data.ts";
+import { begin, big, reach, type State, won } from "./game/engine.ts";
+import { Audition, Form, ShowFlow } from "./ui/Cast.tsx";
+import { Album, EraPick, Fans, GoodsRoom, Hub, Members, Money, Release } from "./ui/Group.tsx";
+import { DanceRoom, SongRoom, StyleRoom } from "./ui/Make.tsx";
+import { Charts, Goals, Groups, Home, Person, Rooms, Trainees, Wall } from "./ui/Studio.tsx";
+import { Art, Btn, Ctx, Field, type Game, room, Screen, type View } from "./ui/kit.tsx";
 
-type Phase = "start" | "play" | "done";
+const KEY = "budgie-kpop-studio";
+function load(): State | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
+    return s?.v === 1 && Array.isArray(s.groups) ? s : null;
+  } catch {
+    return null;
+  }
+}
+const TABS = ["Studio", "Trainees", "Groups", "Charts"];
 
-const HOW_TO_PLAY = [
-  { heading: "Tap the orb", text: "A glowing orb appears. Tap it as fast as you can." },
-  { heading: "Be quick", text: "The faster the tap, the more points you score." },
-  { heading: `${ROUNDS} orbs`, text: "Clear them all to finish the round." },
-] as const;
-
-/**
- * Example game: tap the orb. It shows the start screen, the feel kit (particles,
- * score pop-ups, shake, haptics) and the result screen. Replace it with your game.
- */
 export default function App() {
-  const [phase, setPhase] = useState<Phase>("start");
-  const [score, setScore] = useState(0);
-  const [round, setRound] = useState(0);
-  const [orb, setOrb] = useState(nextOrb());
-  const [pops, setPops] = useState<{ id: number; points: number; x: number; y: number }[]>([]);
-  const [best, updateBest] = useHighScore("Budgie K-pop Studio-best");
-  const [isNewBest, setIsNewBest] = useState(false);
-  const shownAt = useRef(0);
-  const popId = useRef(0);
-  const areaRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const particles = useParticles(canvasRef);
-  const shake = useShake(areaRef);
-  const haptics = useHaptics();
-
-  function start() {
-    setScore(0);
-    setRound(0);
-    setOrb(nextOrb());
-    shownAt.current = performance.now();
-    setPhase("play");
-  }
-
-  function tap() {
-    const points = pointsFor(performance.now() - shownAt.current);
-    const area = areaRef.current?.getBoundingClientRect();
-    const x = ((area?.width ?? 0) * orb.x) / 100;
-    const y = ((area?.height ?? 0) * orb.y) / 100;
-    particles.burst(x, y, ["#f59e0b", "#22c55e", "#3b82f6"], {
-      count: 18,
-      speed: [120, 320],
-      size: [3, 6],
-      life: 0.7,
-    });
-    haptics.pulse(15);
-    popId.current += 1;
-    setPops((p) => [...p, { id: popId.current, points, x, y }]);
-    const total = score + points;
-    setScore(total);
-    if (round + 1 >= ROUNDS) {
-      setIsNewBest(total > best);
-      updateBest(total);
-      shake();
-      haptics.pulse([30, 40, 30]);
-      setPhase("done");
-      return;
+  const [s, setS] = useState(load);
+  const [asking, setAsking] = useState(false);
+  const best = s ? s.groups.reduce((a, g) => a + g.fans, 0) : 0;
+  useEffect(() => {
+    try {
+      if (s) localStorage.setItem(KEY, JSON.stringify(s));
+      else localStorage.removeItem(KEY);
+    } catch {
+      // Private windows may refuse to save; the game still runs
     }
-    setRound(round + 1);
-    setOrb(nextOrb());
-    shownAt.current = performance.now();
-  }
-
-  if (phase === "start") {
-    return (
-      <GameShell topbar={<GameTopbar title="Budgie K-pop Studio" score={0} />}>
-        <GameAuth />
-        <StartScreen
-          title="Budgie K-pop Studio"
-          tagline="Tap the orbs, fast."
-          howToPlay={HOW_TO_PLAY}
-          onPlay={start}
-        />
-      </GameShell>
-    );
-  }
-
+  }, [s]);
   return (
-    <GameShell topbar={<GameTopbar title="Budgie K-pop Studio" showScore score={score} stats={[{ label: "Best", value: best }]} />}>
-      <GameAuth />
-      <div ref={areaRef} className="relative h-full w-full overflow-hidden">
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full"
+    <GameShell
+      topbar={
+        <GameTopbar
+          title="Budgie K-pop Studio"
+          stats={s ? [{ label: "Money", value: won(s.cash), accent: true }, { label: "Fans", value: big(best) }] : []}
+          onRestart={() => setAsking(true)}
+          rules={
+            <div className="space-y-3">
+              <p>You run a K-pop company. Hold auditions, sign trainees and find out who works well together in your own survival show.</p>
+              <p>Form groups of 2 to 12, name them and their fans, then make the song, the dance, the outfits, the album and the goods. Run up to six groups at once.</p>
+              <p>The public scores every release out of 100: balance and teamwork 30, performance 25, song 20, styling 15, choreography 10. You always see why.</p>
+              <p>A good score brings fans and money. Under 45, or with an empty purse, that group goes bankrupt and its members are trainees again. The other groups carry on.</p>
+              <p>Sound is off until you turn it on at the top.</p>
+            </div>
+          }
+          about={
+            <div className="space-y-3">
+              <p>
+                Free on{" "}
+                <a className="text-accent underline" href="https://freegamestore.online">
+                  FreeGameStore
+                </a>
+                .
+              </p>
+              <p>Every person, group, company and song here is invented. All art and music is made by the game itself. The fans are robots, and your letters never leave this device.</p>
+            </div>
+          }
         />
-        {phase === "play" && (
-          <button
-            type="button"
-            aria-label={`Orb ${round + 1} of ${ROUNDS}. Tap it.`}
-            onClick={tap}
-            // dynamic: the orb moves to a random spot each round
-            style={{ left: `${orb.x}%`, top: `${orb.y}%` }}
-            className="absolute size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-lg outline-none transition-transform active:scale-90 focus-visible:ring-4 focus-visible:ring-accent-ink motion-reduce:transition-none"
-          />
-        )}
-        {pops.map((p) => (
-          <ScorePopup
-            key={p.id}
-            points={p.points}
-            x={p.x}
-            y={p.y}
-            onDone={() => setPops((all) => all.filter((q) => q.id !== p.id))}
-          />
-        ))}
-      </div>
-      {phase === "done" && (
-        <GameResultScreen
-          tone="win"
-          title="Round complete"
-          message={`You cleared all ${ROUNDS} orbs.`}
-          stats={[
-            { label: "Score", value: String(score) },
-            { label: "Best", value: String(best) },
-          ]}
-          badge={isNewBest ? "New best!" : undefined}
-          action={{ label: "Play again", onClick: start }}
-        />
-      )}
+      }
+    >
+      {s ? <Desk s={s} setS={setS} /> : <Welcome onStart={(name) => setS(begin(name, Date.now() | 0))} />}
+      <GameConfirm
+        open={asking}
+        title="Start over?"
+        message="This closes your company and deletes its groups on this device."
+        confirmLabel="Start over"
+        cancelLabel="Keep playing"
+        variant="danger"
+        onConfirm={() => {
+          stop();
+          setS(null);
+          setAsking(false);
+        }}
+        onCancel={() => setAsking(false)}
+      />
     </GameShell>
+  );
+}
+
+function Welcome({ onStart }: { onStart: (name: string) => void }) {
+  const [name, setName] = useState(COMPANIES[0]!);
+  const at = useRef(0);
+  return (
+    <Screen title="Name your company" sub="You are the producer. Kiwi the budgie is your manager." art={<Art live label="Kiwi the budgie, your manager" draw={(x, w, h, _d, t) => { room(x, w, h, "#8ecab0", "#f4efe4"); budgie(x, w / 2, h * 0.56, Math.min(w * 0.42, h * 0.36), t); }} />}>
+      <Field label="Company" value={name} max={24} onChange={setName} onDice={() => setName(COMPANIES[++at.current % COMPANIES.length]!)} />
+      <Btn kind="main" className="min-h-14!" off={!name.trim()} onClick={() => onStart(name.trim())}>Open the studio</Btn>
+    </Screen>
+  );
+}
+
+function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
+  const { muted } = useSound();
+  const [tab, setTab] = useState(0);
+  const [stack, setStack] = useState<View[]>([]);
+  const [toast, setToast] = useState<string>();
+  const now = useRef(s);
+  now.current = s;
+  const say = useCallback((t: string) => setToast(t), []);
+  useEffect(() => {
+    if (!toast) return;
+    const k = window.setTimeout(() => setToast(undefined), 3200);
+    return () => window.clearTimeout(k);
+  }, [toast]);
+  const act = useCallback(<T,>(fn: (s: State) => T): T => {
+    const d = structuredClone(now.current);
+    const r = fn(d);
+    const won = reach(d);
+    if (won.length) say(`Goal reached. ${won.join(". ")}`);
+    now.current = d;
+    setS(d);
+    return r;
+  }, [say, setS]);
+  const game = useMemo<Game>(() => ({
+    s, act, muted, say,
+    go: (v) => setStack((k) => [...k, v]),
+    back: () => setStack((k) => k.slice(0, -1)),
+    home: (t) => {
+      setStack([]);
+      if (t !== undefined) setTab(t);
+    },
+  }), [s, act, muted, say]);
+  const v = stack.at(-1);
+  if (s.over) return (
+    <Screen title={`${s.company} has closed`} sub={`You kept it open for ${s.week} weeks`} art={<Art live label="Kiwi the budgie looks sad" draw={(x, w, h, _d, t) => { room(x, w, h, "#7d8796", "#c3c6cd"); budgie(x, w / 2, h * 0.56, Math.min(w * 0.42, h * 0.36), t * 0.3, true); }} />}>
+      <p className="rounded-xl bg-panel p-3 text-sm">The company ran out of money. It happens to real ones too. Test voices first, watch the balance meter and only release when your team thinks it can work.</p>
+      <Btn kind="main" onClick={() => setS(null)}>Start a new company</Btn>
+    </Screen>
+  );
+  const page = () => {
+    if (!v) return [<Home key="h" />, <Trainees key="t" />, <Groups key="g" />, <Charts key="c" />][tab];
+    if (!("id" in v)) {
+      const P = { audition: Audition, show: ShowFlow, form: Form, rooms: Rooms, past: Wall, goals: Goals }[v.k];
+      return <P />;
+    }
+    const P = { person: Person, group: Hub, song: SongRoom, dance: DanceRoom, style: StyleRoom, album: Album, goods: GoodsRoom, fans: Fans, money: Money, members: Members, release: Release, era: EraPick }[v.k];
+    return <P id={v.id} />;
+  };
+  return (
+    <Ctx.Provider value={game}>
+      <div className="absolute inset-0 flex flex-col">
+        <div key={v ? `${v.k}${stack.length}` : tab} className="relative min-h-0 flex-1">{page()}</div>
+        {v ? null : (
+          <nav className="grid shrink-0 grid-cols-4 gap-1 border-t border-line bg-paper p-1" aria-label="Main">
+            {TABS.map((t, i) => <Btn key={t} on={i === tab} kind="line" className="border-transparent text-xs!" onClick={() => setTab(i)}>{t}</Btn>)}
+          </nav>
+        )}
+        {toast ? <div role="status" className="pointer-events-none absolute inset-x-4 top-14 z-10 mx-auto max-w-sm rounded-2xl bg-btn px-4 py-2 text-center text-sm font-bold text-btnink shadow-lg">{toast}</div> : null}
+      </div>
+    </Ctx.Provider>
   );
 }
