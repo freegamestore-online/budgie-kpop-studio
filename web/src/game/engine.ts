@@ -91,7 +91,7 @@ const DYED = ["#c9a27a", "#e6cfa6", "#b8545a", "#8d9ad6", "#d79ac0", "#7a5bb0", 
 export const HAIR_COLOURS = [...NATURAL, ...DYED, "#3f6fc0", "#e07a4a"];
 export const LIPS = ["#d9767a", "#c9505c", "#e58f86", "#a83a48", "#d86a9a", "#b8705c"];
 export const SHADOWS = ["", "#c98a78", "#a86ac0", "#5a86c0", "#d8a04a", "#5a4a5a", "#e08ab0", "#58a890"];
-const FEM = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 14, 15];
+const FEM = [0, 1, 2, 3, 4, 5, 6, 7, 15];
 const MASC = [8, 9, 10, 11, 12, 13, 14, 8, 9];
 function person(s: State, n: (typeof NAMES)[number]): Idol {
   const strong = int(s, 0, 3);
