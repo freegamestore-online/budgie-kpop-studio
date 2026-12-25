@@ -17,7 +17,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2,json}"],
+        globPatterns: ["**/*.{js,css,html,png,jpg,bin,svg,ico,woff2,json}"],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         runtimeCaching: [fonts("fonts\\.googleapis\\.com", "google-fonts"), fonts("fonts\\.gstatic\\.com", "gstatic-fonts")],
       },

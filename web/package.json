@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "icons": "node scripts/make-icons.mjs",
-    "build": "node scripts/make-icons.mjs && node scripts/check-styling.mjs && vite build",
+    "cast": "node scripts/make-cast.mjs",
+    "build": "node scripts/make-icons.mjs && node scripts/make-cast.mjs && node scripts/check-styling.mjs && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
