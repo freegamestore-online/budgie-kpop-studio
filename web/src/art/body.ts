@@ -300,7 +300,6 @@ export class Doll {
       fold(x, c, [[(sh - 9) * m, -462], [(sh - 19) * m, -450], [(sh - 25) * m, -434]]);
       fold(x, c, [[(waist - 2) * m, -408], [(waist - 13) * m, -398], [(waist - 24) * m, -395]], 1.4);
     }
-    if (!k.man) for (const m of [-1, 1]) puff(x, 17 * m + 3, -441, 15, 5, dark(c, 0.55), 0.22);
     if (f.top === 0 || f.top === 7) {
       x.strokeStyle = alpha(dark(c, 0.4), 0.7);
       x.lineWidth = 2.4;
@@ -385,7 +384,7 @@ export class Doll {
       x.clip();
     }
     if (skirt) {
-      const end = f.bottom === 2 ? -196 : -112;
+      const end = f.bottom === 2 ? -174 : -112;
       const flare = (f.bottom === 2 ? 74 : 66) * this.flare;
       const hem: Pt[] = [];
       const pl = f.bottom === 2 ? 9 : 6;
@@ -697,7 +696,7 @@ export class Doll {
     const long = this.f.bottom === 3;
     if (long || this.f.bottom === 2) {
       // The skirt swings wide enough to keep bent knees under it.
-      const [hem, flare] = long ? [-112, 66] : [-196, 74];
+      const [hem, flare] = long ? [-112, 66] : [-174, 74];
       let k = 1;
       for (const [kx, ky] of knees) {
         const [dx, dy] = [kx - q.x, ky - hipY];
