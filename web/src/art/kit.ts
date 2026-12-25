@@ -83,3 +83,13 @@ export function seeded(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** A soft heart, `r` wide each side of its middle. */
+export function heart(x: C2, cx: number, cy: number, r: number) {
+  x.beginPath();
+  x.moveTo(cx, cy + r * 0.95);
+  x.bezierCurveTo(cx - r * 1.75, cy - r * 0.15, cx - r * 0.85, cy - r * 1.25, cx, cy - r * 0.42);
+  x.bezierCurveTo(cx + r * 0.85, cy - r * 1.25, cx + r * 1.75, cy - r * 0.15, cx, cy + r * 0.95);
+  x.closePath();
+  x.fill();
+}

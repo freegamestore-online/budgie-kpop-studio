@@ -1,7 +1,7 @@
 import { Doll, type Fit, type Pose } from "./body.ts";
 import { backdrop, type Cover, type Logo, logo, robot, type Stick, stick } from "./goods.ts";
 import type { Look, Mood } from "./head.ts";
-import { alpha, type C2, dark, light, lin, mix, puff, sheet } from "./kit.ts";
+import { alpha, type C2, heart, light, lin, mix, puff, sheet } from "./kit.ts";
 import { dance, idle, MOVES, slots } from "./pose.ts";
 
 export type Dancer = { id: number; look: Look; fit: Fit };
@@ -26,7 +26,7 @@ export function doll(d: Dancer, s: number): Doll {
   if (had) cache.delete(key);
   else had = new Doll(d.look, d.fit, z);
   cache.set(key, had);
-  if (cache.size > 40) cache.delete(cache.keys().next().value!);
+  if (cache.size > 72) cache.delete(cache.keys().next().value!);
   return had;
 }
 /** Fit a set of floor positions into a box; gives scale and offsets. */
@@ -75,10 +75,10 @@ function screen(o: Show, w: number, h: number): HTMLCanvasElement {
   const key = JSON.stringify([o.cover, o.logo, o.name, o.c1, o.c2, w | 0, h | 0]);
   if (wall?.key === key) return wall.img;
   const [img, x] = sheet(w, h);
-  backdrop(x, o.cover ?? { bg: 5, art: 0, c1: dark(o.c1, 0.45), c2: dark(o.c2, 0.3) }, w, h);
-  x.fillStyle = "rgba(16,10,30,0.42)";
+  backdrop(x, o.cover ?? { bg: 5, art: 0, c1: light(o.c1, 0.3), c2: light(o.c2, 0.4) }, w, h);
+  x.fillStyle = "rgba(255,226,243,0.68)";
   x.fillRect(0, 0, w, h);
-  if (o.logo && o.name) logo(x, o.logo, o.name, w / 2, h * 0.17, w * 0.7, h * 0.27, "#ffffff");
+  if (o.logo && o.name) logo(x, o.logo, o.name, w / 2, h * 0.17, w * 0.7, h * 0.27, "#6d3a78");
   wall = { key, img };
   return img;
 }
@@ -86,24 +86,23 @@ function screen(o: Show, w: number, h: number): HTMLCanvasElement {
 export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: number, beat: number, lead: number[], heat: number) {
   const floor = h * 0.8;
   const hit = 1 - (beat % 1);
-  x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#120b22"], [0.7, dark(o.c1, 0.72)], [1, "#0d0818"]]);
+  x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#d9c6f7"], [0.7, mix("#ffd0e6", o.c1, 0.18)], [1, "#c9b2ee"]]);
   x.fillRect(0, 0, w, h);
   const sh = floor - h * 0.16;
   const sw = Math.min(w * 0.94, sh * 2.4);
   x.drawImage(screen(o, sw, sh), (w - sw) / 2, h * 0.03, sw, sh);
-  x.strokeStyle = alpha(light(o.c1, 0.4), 0.5 + hit * 0.4);
-  x.lineWidth = 2;
+  x.strokeStyle = alpha("#ffffff", 0.75 + hit * 0.25);
+  x.lineWidth = 4;
   x.strokeRect((w - sw) / 2, h * 0.03, sw, sh);
-  x.fillStyle = lin(x, 0, floor - h * 0.13, 0, h, [[0, mix(dark(o.c2, 0.6), "#3a2c52", 0.4)], [0.5, dark(o.c1, 0.72)], [1, "#0b0714"]]);
+  x.fillStyle = lin(x, 0, floor - h * 0.13, 0, h, [[0, mix("#f9d4ea", o.c2, 0.15)], [0.5, mix("#e2c4f0", o.c1, 0.2)], [1, "#b79be0"]]);
   x.fillRect(0, floor - h * 0.13, w, h);
   // Moving beams
   x.save();
-  x.globalCompositeOperation = "lighter";
   for (let i = 0; i < 6; i++) {
     const a = Math.sin(t * 0.8 + i * 1.3) * 0.38;
     const px = (w * (i + 0.5)) / 6;
     const col = i % 2 ? o.c1 : o.c2;
-    x.fillStyle = lin(x, px, 0, px + Math.sin(a) * h, h, [[0, alpha(light(col, 0.3), 0.26 + heat * 0.14)], [1, alpha(col, 0)]]);
+    x.fillStyle = lin(x, px, 0, px + Math.sin(a) * h, h, [[0, alpha(light(col, 0.75), 0.5 + heat * 0.2)], [1, alpha("#ffffff", 0)]]);
     x.beginPath();
     x.moveTo(px - 3, 0);
     x.lineTo(px + 3, 0);
@@ -112,6 +111,15 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
     x.fill();
   }
   x.restore();
+  // Hearts drift down, and more of them when the room is loud
+  for (let i = 0; i < (heat > 0.6 ? 26 : 9); i++) {
+    x.fillStyle = ["#ff9cc8", light(o.c2, 0.45), "#ffffff"][i % 3]!;
+    x.save();
+    x.translate((i * 97 + Math.sin(t + i) * 20) % w, (t * (50 + (i % 5) * 14) + i * 71) % h);
+    x.rotate(Math.sin(t * 1.6 + i) * 0.5);
+    heart(x, 0, 0, 4 + (i % 3) * 1.5);
+    x.restore();
+  }
   // Dancers: whoever sings steps to the front
   const n = o.cast.length;
   const pos = slots(o.form, n, t);
@@ -125,7 +133,7 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
       const z = s * (1 - p[1] * 0.0006);
       const [px, py] = [w / 2 + p[0] * s, floor + h * 0.05 - p[1] * s * 0.62];
       const on = lead.includes(d.id);
-      puff(x, px, py, 74 * z, 16 * z, on ? light(o.c1, 0.5) : "#05030a", on ? 0.55 : 0.6);
+      puff(x, px, py, 74 * z, 16 * z, on ? "#ffffff" : "#5d3c86", on ? 0.75 : 0.35);
       x.save();
       x.translate(px, py);
       x.scale(z, z);
@@ -143,14 +151,5 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
     const cy = h - r * (1.5 - j * 1.25);
     if (o.stick) stick(x, o.stick, cx + r * 1.1 + Math.sin(beat * Math.PI + i) * r * 0.45, cy - r * 1.9 - Math.abs(Math.sin(beat * Math.PI)) * r * 0.5, r * 0.52, 0.8, o.logo);
     robot(x, cx, cy, r * 0.86, o.c1, i + j, t * 2);
-  }
-  // Confetti when the room is loud
-  if (heat > 0.6) for (let i = 0; i < 26; i++) {
-    x.fillStyle = [o.c1, o.c2, "#ffffff"][i % 3]!;
-    x.save();
-    x.translate((i * 97 + Math.sin(t + i) * 20) % w, (t * (50 + (i % 5) * 14) + i * 71) % h);
-    x.rotate(t * 2 + i);
-    x.fillRect(-2.4, -1.4, 5, 2.8);
-    x.restore();
   }
 }

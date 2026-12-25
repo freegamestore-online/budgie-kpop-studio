@@ -5,22 +5,22 @@ export type Feel = "cute" | "power" | "cool" | "elegant";
 /** A move is four key poses, one to a beat. Every second time round it is danced in mirror image. */
 export type Move = { name: string; feel: Feel; keys: [Key, Key, Key, Key]; spin?: boolean };
 
-const wide = { lx: -46, rx: 46 };
+const wide = { lx: -36, rx: 36 };
 export const MOVES: Move[] = [
   { name: "Heart arms", feel: "cute", keys: [{ la: 138, lf: 214, ra: 138, rf: 214, front: 0, nod: 5, x: 8 }, { la: 138, lf: 214, ra: 138, rf: 214, nod: -5, x: -8 }, { la: 60, lf: 128, ra: 60, rf: 128, y: 10, ...wide }, { la: 138, lf: 214, ra: 138, rf: 214, nod: 4 }] },
   { name: "Point up", feel: "power", keys: [{ la: 24, lf: 88, ra: 152, rf: 160, x: 10, lean: 4, ...wide }, { la: 20, lf: 70, ra: 60, rf: 84, y: 12, ...wide }, { la: 24, lf: 88, ra: 150, rf: 166, x: 12, lean: 5, nod: 6, ...wide }, { la: 10, lf: 30, ra: 20, rf: 10 }] },
   { name: "Wave through", feel: "elegant", keys: [{ la: 92, lf: 108, ra: 70, rf: 52, x: -14, lean: -5 }, { la: 78, lf: 60, ra: 100, rf: 118, x: 14, lean: 5 }, { la: 96, lf: 116, ra: 66, rf: 44, x: -14, lean: -6, nod: -5 }, { la: 40, lf: 20, ra: 40, rf: 20 }] },
   { name: "Cheek pop", feel: "cute", keys: [{ la: 40, lf: 176, ra: 14, rf: 10, nod: 8, x: 10, front: 1 }, { la: 14, lf: 10, ra: 40, rf: 176, nod: -8, x: -10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, y: 10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, nod: 6, front: 1 }] },
   { name: "Full turn", feel: "elegant", spin: true, keys: [{ la: 70, lf: 80, ra: 70, rf: 80 }, { la: 30, lf: 118, ra: 30, rf: 118 }, { la: 30, lf: 118, ra: 30, rf: 118 }, { la: 128, lf: 140, ra: 30, rf: 12, ...wide }] },
-  { name: "Power stomp", feel: "power", keys: [{ la: 44, lf: 150, ra: 44, rf: 150, y: 26, lx: -58, rx: 58 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -40, rx: 40, ly: -34 }, { la: 44, lf: 150, ra: 44, rf: 150, y: 28, lx: -58, rx: 58, nod: 5 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -40, rx: 40, ry: -34 }] },
+  { name: "Power stomp", feel: "power", keys: [{ la: 44, lf: 150, ra: 44, rf: 150, y: 26, lx: -40, rx: 40 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -30, rx: 30, ly: -34 }, { la: 44, lf: 150, ra: 44, rf: 150, y: 28, lx: -40, rx: 40, nod: 5 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -30, rx: 30, ry: -34 }] },
   { name: "Shoulder groove", feel: "cool", keys: [{ la: 16, lf: 40, ra: 26, rf: 60, lean: -5, x: -10, y: 6, ...wide }, { la: 26, lf: 60, ra: 16, rf: 40, lean: 5, x: 10, y: 6, ...wide }, { la: 16, lf: 40, ra: 26, rf: 60, lean: -5, x: -10, y: 9, ...wide }, { la: 26, lf: 60, ra: 16, rf: 40, lean: 6, x: 12, nod: 6, ...wide }] },
-  { name: "Side slide", feel: "cool", keys: [{ la: 60, lf: 96, ra: 22, rf: -20, x: -24, lx: -70, rx: 24, lean: 5 }, { la: 22, lf: 10, ra: 22, rf: 10, x: 0 }, { ra: 60, rf: 96, la: 22, lf: -20, x: 24, rx: 70, lx: -24, lean: -5 }, { la: 22, lf: 10, ra: 22, rf: 10 }] },
+  { name: "Side slide", feel: "cool", keys: [{ la: 60, lf: 96, ra: 22, rf: -20, x: -24, lx: -52, rx: 24, lean: 5 }, { la: 22, lf: 10, ra: 22, rf: 10, x: 0 }, { ra: 60, rf: 96, la: 22, lf: -20, x: 24, rx: 52, lx: -24, lean: -5 }, { la: 22, lf: 10, ra: 22, rf: 10 }] },
   { name: "Crossed arms", feel: "power", keys: [{ la: 26, lf: -78, ra: 26, rf: -78, lean: -2, ...wide }, { la: 26, lf: -78, ra: 26, rf: -78, nod: 8, ...wide }, { la: 96, lf: 96, ra: 96, rf: 96, y: 14, ...wide }, { la: 26, lf: -78, ra: 26, rf: -78, ...wide }] },
   { name: "Peace and wink", feel: "cute", keys: [{ la: 34, lf: 168, ra: 48, rf: -42, nod: 7, x: 6, front: 1 }, { la: 34, lf: 160, ra: 48, rf: -42, nod: -5, y: 8, front: 1 }, { ra: 34, rf: 168, la: 48, lf: -42, nod: -7, x: -6, front: 1 }, { ra: 34, rf: 160, la: 48, lf: -42, nod: 5, y: 8, front: 1 }] },
-  { name: "Star jump", feel: "power", keys: [{ y: 24, la: 20, lf: 30, ra: 20, rf: 30, ...wide }, { y: -54, la: 124, lf: 130, ra: 124, rf: 130, lx: -74, rx: 74, ly: -54, ry: -54 }, { y: 22, la: 60, lf: 100, ra: 60, rf: 100, ...wide }, { la: 124, lf: 130, ra: 124, rf: 130, ...wide }] },
+  { name: "Star jump", feel: "power", keys: [{ y: 24, la: 20, lf: 30, ra: 20, rf: 30, ...wide }, { y: -54, la: 124, lf: 130, ra: 124, rf: 130, lx: -48, rx: 48, ly: -54, ry: -54 }, { y: 22, la: 60, lf: 100, ra: 60, rf: 100, ...wide }, { la: 124, lf: 130, ra: 124, rf: 130, ...wide }] },
   { name: "Hand sweep", feel: "elegant", keys: [{ la: 118, lf: 134, ra: 14, rf: 40, lean: 6, x: -12 }, { la: 70, lf: 40, ra: 30, rf: 80, lean: 0 }, { la: 14, lf: 40, ra: 118, rf: 134, lean: -6, x: 12 }, { la: 30, lf: 80, ra: 70, rf: 40, y: 8 }] },
   { name: "Arm ripple", feel: "cool", keys: [{ la: 92, lf: 70, ra: 30, rf: 60, x: -10, nod: -5, ...wide }, { la: 78, lf: 104, ra: 60, rf: 84, y: 6, ...wide }, { la: 60, lf: 84, ra: 78, rf: 104, y: 6, nod: 5, ...wide }, { la: 30, lf: 60, ra: 92, rf: 70, x: 10, nod: 5, ...wide }] },
-  { name: "Kick step", feel: "power", keys: [{ la: 70, lf: 110, ra: 70, rf: 110, x: -8 }, { la: 100, lf: 100, ra: 40, rf: 20, x: -12, rx: 84, ry: -64, lean: -7 }, { la: 70, lf: 110, ra: 70, rf: 110, x: 8 }, { ra: 100, rf: 100, la: 40, lf: 20, x: 12, lx: -84, ly: -64, lean: 7 }] },
+  { name: "Kick step", feel: "power", keys: [{ la: 70, lf: 110, ra: 70, rf: 110, x: -8 }, { la: 100, lf: 100, ra: 40, rf: 20, x: -12, rx: 66, ry: -56, lean: -7 }, { la: 70, lf: 110, ra: 70, rf: 110, x: 8 }, { ra: 100, rf: 100, la: 40, lf: 20, x: 12, lx: -66, ly: -56, lean: 7 }] },
 ];
 
 function swap(q: Pose): Pose {
@@ -86,4 +86,19 @@ export function slots(form: number, n: number, t = 0): [number, number][] {
   const mid = form === 3 ? 0 : (Math.max(...out.map((p) => p[0])) + Math.min(...out.map((p) => p[0]))) / 2;
   const deep = n > 4 ? 1.6 : 1.1;
   return out.map(([x, z]) => [x - mid, z * deep]);
+}
+
+/** Someone's own try at a move. Beginners come in late, move small and now and then lose their place. */
+export function attempt(moves: number[], b: number, skill: number, id: number, t: number): Pose {
+  const rest = idle(t, 0);
+  const miss = Math.max(0, 1 - skill / 0.5);
+  const luck = (Math.imul(id * 31 + Math.floor(b / 2) * 17 + 5, 2654435761) >>> 24) / 256;
+  const lost = luck < miss * 0.55;
+  const at = Math.max(0, b - miss * 0.7 - (1 - skill) * 0.12 - (lost ? 1.5 : 0));
+  const p = dance(MOVES[moves[Math.floor(at / 8) % moves.length]!]!, at);
+  const k = Math.min(1, 0.5 + skill * 0.65) * (lost ? 0.55 : 1);
+  const q = { ...p };
+  for (const n of ["la", "lf", "ra", "rf", "lx", "ly", "rx", "ry", "x", "y", "lean", "nod"] as const) q[n] = rest[n] + (p[n] - rest[n]) * k;
+  q.lean += Math.sin(b * 2.3 + id) * miss * 3.5;
+  return q;
 }
