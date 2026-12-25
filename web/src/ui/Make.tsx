@@ -6,7 +6,7 @@ import { FORMS, MOVES } from "../art/pose.ts";
 import { type Dancer, lineup, perform, portrait } from "../art/stage.ts";
 import { type Kind, type Player, play, stop, tap } from "../audio/synth.ts";
 import { CONCEPTS, GENRES, LINES } from "../game/data.ts";
-import { crew, danceScore, dress, type Era, type Group, HAIR_COLOURS, helpDance, helpSong, helpStyle, type Idol, LIPS, pick, SHADOWS, songName, songScore, type State, styleScore, tune, beatOf } from "../game/engine.ts";
+import { crew, danceScore, dress, type Era, type Group, HAIR_COLOURS, hairFor, helpDance, helpSong, helpStyle, type Idol, LIPS, pick, SHADOWS, songName, songScore, type State, styleScore, tune, beatOf } from "../game/engine.ts";
 import { useQuiet } from "./Cast.tsx";
 import { Art, Btn, cast, Colour, Dots, Face, Field, Pick, room, Screen, step, Tabs, useGame, useGroup } from "./kit.tsx";
 
@@ -205,6 +205,7 @@ export function StyleRoom({ id }: { id: number }) {
   const list = [HAIRS, ["None", "Star gems", "Tear gems", "Heart gems"], TOPS, COATS, BOTTOMS, SHOES, ACCS, PATS][cat]!;
   const key = (["hair", "gem", "top", "coat", "bottom", "shoes", "acc", "pat"] as const)[cat]!;
   const suits = [null, null, c.tops, c.coats, c.bottoms, null, c.accs, null][cat];
+  const styles = hairFor(i.man);
   const zoom = cat < 2 || cat === 6;
   const me: Dancer = { id: i.id, look: i.look, fit: f };
   return (
@@ -219,7 +220,7 @@ export function StyleRoom({ id }: { id: number }) {
             live
             label={all ? `${g.name} together` : `${i.n} in the dressing room`}
             draw={(x, w, h, dpr, t) => {
-              room(x, w, h, c.cols[0]![0], "#f6f0ea");
+              room(x, w, h, c.cols[0]![0], "#fdeaf4");
               if (all) lineup(x, cast(m, g.era.fits), w, h, dpr, t, 0, "smile");
               else if (zoom) portrait(x, me, w, h, dpr, "smile", 0.94);
               else {
@@ -239,7 +240,7 @@ export function StyleRoom({ id }: { id: number }) {
       <div className="grid grid-cols-4 gap-1">
         {CATS.map((n, k) => <Btn key={n} on={k === cat} onClick={() => { setAll(false); setCat(k); }} className="min-h-10! px-1! text-xs!">{n}</Btn>)}
       </div>
-      <Pick label={CATS[cat]!} value={list[f[key]]} note={!suits ? "Suits every era" : suits.includes(f[key]) ? `Suits the ${c.n} era` : `Not a ${c.n} piece`} onStep={(k) => wear({ [key]: step(f[key], k, list.length) })} />
+      <Pick label={CATS[cat]!} value={list[f[key]]} note={!suits ? "Suits every era" : suits.includes(f[key]) ? `Suits the ${c.n} era` : `Not a ${c.n} piece`} onStep={(k) => wear({ [key]: cat ? step(f[key], k, list.length) : styles[step(Math.max(0, styles.indexOf(f.hair)), k, styles.length)] })} />
       {cat === 0 ? <Dots label="Hair colour" list={HAIR_COLOURS.slice(0, 14)} value={f.hairC} onPick={(hairC) => wear({ hairC })} /> : cat === 1 ? (
         <div className="grid grid-cols-2 gap-2"><Dots label="Lips" list={LIPS} value={f.lip} onPick={(lip) => wear({ lip })} /><Dots label="Eyeshadow" list={SHADOWS.slice(0, 7)} value={f.shadow} onPick={(shadow) => wear({ shadow })} /></div>
       ) : (

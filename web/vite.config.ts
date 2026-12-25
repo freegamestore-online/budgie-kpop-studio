@@ -27,8 +27,8 @@ export default defineConfig({
         description: "Run your own K-pop company and make your groups stars.",
         start_url: "/",
         display: "standalone",
-        background_color: "#ffffff",
-        theme_color: "#15803d",
+        background_color: "#fff8fc",
+        theme_color: "#ffb5d6",
         orientation: "any",
         // A FreeGameStore field, so the type is widened below
         min_viewport_width: 320,
