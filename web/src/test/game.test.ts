@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { damaged, TUNES, voicesOk } from "../audio/sing.ts";
 import { answer, ASK, GROUP_NAMES } from "../game/data.ts";
-import { AUDITION, begin, callNext, draft, drop, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, rate, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
+import { AUDITION, begin, callNext, draft, dress, drop, FEM, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, pass, places, PLACES, rate, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
 
 /** A company with `n` trainees and plenty of money. */
 function company(n: number, seed = 7): State {
@@ -145,6 +145,39 @@ test("a save from the first version still opens, with its mixed group kept", () 
   expect(new Set(s.show!.teams.flatMap((t) => t.ids).map((id) => s.trainees.find((i) => i.id === id)!.man)).size).toBe(1);
   week(s);
   expect(s.groups).toContain(g);
+});
+
+test("each audition has some beginners, some standouts and not enough places for all", () => {
+  for (const boys of [false, true]) for (let k = 0; k < 30; k++) {
+    const s = begin("Test House", k * 7 + 2, boys);
+    const sum = s.audition.map((i) => i.s.reduce((a, v) => a + v, 0) / 4).sort((a, b) => a - b);
+    expect(s.audition.filter((i) => i.s[0] < 38 && i.s[1] < 38).length).toBeGreaterThanOrEqual(7);
+    expect(sum.at(-3)! - sum[2]!).toBeGreaterThan(20);
+    expect(places(s)).toBe(PLACES);
+    expect(PLACES).toBeLessThan(LINE);
+  }
+});
+
+test("someone sent home leaves the line, and the next person comes up", () => {
+  const s = begin("Test House", 9);
+  const [a, b] = s.audition;
+  pass(s, a!.id);
+  expect(s.audition).toHaveLength(LINE - 1);
+  expect(s.audition[s.hall!.at]!.id).toBe(b!.id);
+  s.hall!.at = s.audition.length - 1;
+  pass(s, s.audition.at(-1)!.id);
+  expect(s.hall).toMatchObject({ step: 1, at: 0 });
+});
+
+test("no girl has short hair, in new games or old saves", () => {
+  const s = company(8);
+  const g = group(s, 4)!;
+  for (let k = 0; k < 200; k++) expect(FEM).toContain(dress(s, s.signed[0]!, k % 6).hair);
+  s.trainees[0]!.look.hair = 14;
+  s.trainees[0]!.fit.hair = 9;
+  g.era.fits[g.members[1]!]!.hair = 14;
+  renew(s);
+  for (const i of [...s.trainees, ...s.signed]) for (const h of [i.look.hair, i.fit.hair, g.era.fits[i.id]?.hair ?? 0]) expect(FEM).toContain(h);
 });
 
 test("the singing voices are whole and every word has a note", () => {

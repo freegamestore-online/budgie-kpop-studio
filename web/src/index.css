@@ -18,46 +18,50 @@
   --color-btn: var(--btn);
   --color-btnink: var(--btnink);
   --color-tint: var(--tint);
+  --color-boy: var(--boy);
   --font-display: "Fraunces", serif;
 }
 
 :root {
   color-scheme: light;
-  --paper: #ffffff;
+  --paper: #fff8fc;
   /* Game background (required by the brand-tokens check) */
-  --bg: #ffffff;
-  --ink: #1a1a1a;
-  --muted: #5b6370;
-  --line: #e5e7eb;
-  --line-strong: #d1d5db;
-  --panel: #f4f6f3;
-  --accent: #15803d;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --btn: #15803d;
-  --btnink: #ffffff;
-  --tint: #dcf3e0;
+  --bg: #fff8fc;
+  --ink: #4b2e52;
+  --muted: #7a5c80;
+  --line: #f4d5e6;
+  --line-strong: #e6b7d1;
+  --panel: #ffebf5;
+  --accent: #c2327b;
+  --success: #2f8f68;
+  --warning: #d9660f;
+  --danger: #c92f4e;
+  --btn: #ffb5d6;
+  --btnink: #5c1a45;
+  --tint: #e8defe;
+  --boy: #b5dcfb;
   font-family: "Manrope", system-ui, sans-serif;
 }
 
+/* At night the same sweets, on soft plum */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --paper: #0f0f0f;
-    --bg: #0f0f0f;
-    --ink: #f5f5f5;
-    --muted: #a3abb8;
-    --line: #2d2d2d;
-    --line-strong: #404040;
-    --panel: #1b1d1b;
-    --accent: #4ade80;
-    --success: #22c55e;
-    --warning: #fbbf24;
-    --danger: #f87171;
-    --btn: #4ade80;
-    --btnink: #08210f;
-    --tint: #17351f;
+    --paper: #3d2b52;
+    --bg: #3d2b52;
+    --ink: #fff1f9;
+    --muted: #dcc3e6;
+    --line: #5f4778;
+    --line-strong: #7a5f96;
+    --panel: #4b3664;
+    --accent: #ffa9d3;
+    --success: #8fe3bd;
+    --warning: #ffc37d;
+    --danger: #ffa3b1;
+    --btn: #ffb5d6;
+    --btnink: #5c1a45;
+    --tint: #64508a;
+    --boy: #b5dcfb;
   }
 }
 

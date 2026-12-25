@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+export { studio as room } from "../art/room.ts";
 import { type Dancer, portrait } from "../art/stage.ts";
 import type { Mood } from "../art/head.ts";
-import type { C2 } from "../art/kit.ts";
-import { lin } from "../art/kit.ts";
+import { type C2, lin } from "../art/kit.ts";
 import { type Group, type Idol, type Part, type State } from "../game/engine.ts";
 
 export type View = { k: "audition" | "show" | "form" | "rooms" | "past" | "goals" } | { k: "person" | "group" | "song" | "dance" | "style" | "album" | "goods" | "fans" | "money" | "members" | "release" | "era"; id: number };
@@ -65,7 +65,7 @@ export function Art({ draw, live = false, className = "", label, on }: { draw: D
 }
 export const cast = (m: Idol[], fits?: Record<number, Idol["fit"]>): Dancer[] => m.map((i) => ({ id: i.id, look: i.look, fit: fits?.[i.id] ?? i.fit }));
 
-export function Face({ d, c = "#cfe6d8", mood = "calm", className = "" }: { d: Dancer; c?: string; mood?: Mood; className?: string }) {
+export function Face({ d, c = "#ffd3e6", mood = "calm", className = "" }: { d: Dancer; c?: string; mood?: Mood; className?: string }) {
   return (
     <span className={`pointer-events-none block overflow-hidden ${className}`}>
       <Art
@@ -82,9 +82,9 @@ export function Face({ d, c = "#cfe6d8", mood = "calm", className = "" }: { d: D
 
 type BtnProps = { children: ReactNode; onClick: () => void; kind?: "main" | "soft" | "line"; off?: boolean; className?: string; label?: string; on?: boolean };
 export function Btn({ children, onClick, kind = "soft", off, className = "", label, on }: BtnProps) {
-  const look = on || kind === "main" ? "bg-btn text-btnink" : kind === "soft" ? "bg-tint text-ink" : "border border-line bg-paper text-ink";
+  const look = on || kind === "main" ? "bg-btn text-btnink shadow-sm" : kind === "soft" ? "bg-tint text-ink" : "border border-line bg-paper text-ink";
   return (
-    <button type="button" aria-label={label} aria-pressed={on} disabled={off} onClick={onClick} className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-2 text-center text-sm leading-tight font-bold transition active:scale-95 disabled:opacity-40 ${look} ${className}`}>
+    <button type="button" aria-label={label} aria-pressed={on} disabled={off} onClick={onClick} className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-2xl px-2 text-center text-sm leading-tight font-bold transition active:scale-95 disabled:opacity-40 ${look} ${className}`}>
       {children}
     </button>
   );
@@ -92,7 +92,7 @@ export function Btn({ children, onClick, kind = "soft", off, className = "", lab
 /** Step through a list of choices. */
 export function Pick({ label, value, onStep, note, className = "" }: { label: string; value: ReactNode; onStep: (d: 1 | -1) => void; note?: ReactNode; className?: string }) {
   return (
-    <div className={`flex items-center gap-1 rounded-xl bg-panel ${className}`}>
+    <div className={`flex items-center gap-1 rounded-2xl bg-panel ${className}`}>
       <Btn onClick={() => onStep(-1)} label={`${label}: previous`} className="text-lg">‹</Btn>
       <div className="min-w-0 flex-1 text-center">
         <div className="text-[11px] leading-tight text-muted">{label}</div>
@@ -107,7 +107,7 @@ export const step = (v: number, d: number, n: number) => (v + d + n) % n;
 
 export function Colour({ label, value, onPick }: { label: string; value: string; onPick: (c: string) => void }) {
   return (
-    <label className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-panel px-2 text-xs font-bold">
+    <label className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-panel px-2 text-xs font-bold">
       <input type="color" value={value || "#ffffff"} onChange={(e) => onPick(e.target.value)} className="h-9 w-9 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent p-0.5" />
       {label}
     </label>
@@ -159,7 +159,7 @@ export function Screen({ title, sub, onBack, art, children, right }: { title: st
       <div className={`flex h-12 items-center gap-2 px-2 side:h-11 ${art ? "side:col-start-2" : ""}`}>
         {onBack ? <Btn kind="line" onClick={onBack} label="Back" className="text-lg">‹</Btn> : null}
         <div className="min-w-0 flex-1 px-1">
-          <h2 className="truncate font-display text-lg leading-tight font-bold">{title}</h2>
+          <h2 className="truncate font-display text-lg leading-tight font-bold">{title} <span aria-hidden="true" className="text-sm text-btn">♥</span></h2>
           {sub ? <div className="line-clamp-2 text-xs leading-tight text-muted">{sub}</div> : null}
         </div>
         {right}
@@ -179,7 +179,7 @@ export function Tabs({ list, value, onPick }: { list: readonly string[]; value: 
 export function Field({ label, value, onChange, onDice, max = 20 }: { label: string; value: string; onChange: (v: string) => void; onDice?: () => void; max?: number }) {
   return (
     <div className="flex gap-1">
-      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-panel px-3">
+      <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border border-line bg-panel px-3">
         <span className="shrink-0 text-xs text-muted">{label}</span>
         <input value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} className="h-11 min-w-0 flex-1 bg-transparent text-base font-bold outline-none" />
       </label>
@@ -187,10 +187,16 @@ export function Field({ label, value, onChange, onDice, max = 20 }: { label: str
     </div>
   );
 }
-/** A soft studio backdrop for people standing around. */
-export function room(x: C2, w: number, h: number, c1: string, c2: string) {
-  x.fillStyle = lin(x, 0, 0, 0, h, [[0, c1], [0.72, c2], [0.721, "#e9dccb"], [1, "#cdb99f"]]);
-  x.fillRect(0, 0, w, h);
-  x.fillStyle = "rgba(255,255,255,0.35)";
-  for (let i = 0; i < 4; i++) x.fillRect(w * (0.08 + i * 0.23), h * 0.1, w * 0.15, h * 0.42);
+/** Hearts to press: a girl group or a boy group. */
+export function GroupPick({ off, onPick }: { off?: boolean; onPick: (boys: boolean) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {[false, true].map((b) => (
+        <button key={String(b)} type="button" disabled={off} onClick={() => onPick(b)} className={`flex min-h-18 flex-col items-center justify-center rounded-3xl border-2 border-paper px-2 text-center font-display text-lg leading-tight font-bold text-btnink shadow-md transition active:scale-95 disabled:opacity-40 ${b ? "bg-boy" : "bg-btn"}`}>
+          <span aria-hidden="true" className="text-xl leading-none">♥</span>
+          {b ? "Boy group" : "Girl group"}
+        </button>
+      ))}
+    </div>
+  );
 }

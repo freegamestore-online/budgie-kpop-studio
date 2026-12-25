@@ -1,27 +1,29 @@
 import { useSound } from "@freegamestore/games";
 import { useEffect, useRef, useState } from "react";
 import { hall } from "../art/hall.ts";
-import { dance, idle, MOVES } from "../art/pose.ts";
+import { attempt, idle, MOVES } from "../art/pose.ts";
 import { beats, damaged, place, singer, solo, TUNES } from "../audio/sing.ts";
 import { play, stop, wake } from "../audio/synth.ts";
 import { answer, ASK, HELLO, TRAITS } from "../game/data.ts";
-import { AUDITION, callNext, cover, finish, hold, type Idol, LINE, lookOf, MAX_TRAINEES, rate, rated, side, SIGN, won } from "../game/engine.ts";
-import { Art, Btn, Face, Screen, useGame } from "./kit.tsx";
+import { AUDITION, callNext, cover, finish, hold, type Idol, LINE, lookOf, MAX_TRAINEES, pass, places, rate, rated, side, SIGN, won } from "../game/engine.ts";
+import { Art, Btn, Face, GroupPick, Screen, useGame } from "./kit.tsx";
 
 const PARTS = ["Hello", "Singing", "Dance", "Choose"];
 const MARKS = ["Singing", "Emotion", "Dance", "Visuals"];
 const WALK = 900;
+/** The colour of the audition room's door and sign. */
+export const HALL = "#ef8fbd";
 
 /** What Kiwi noticed, to help you decide. */
 function hint(i: Idol, step: number): string {
   const [v, d, , c] = i.s;
-  if (step === 1) return `${v >= 50 ? "On the tune all the way." : v >= 34 ? "A few notes slipped." : "Often off the tune."} ${c >= 50 ? "You could feel the words." : "Looked a little nervous."}`;
-  return `${d >= 50 ? "Sharp and right on the beat." : d >= 34 ? "Nice, but a bit late at times." : "Still learning to keep time."} ${c >= 50 ? "Lights up the room." : "Quiet on stage so far."}`;
+  if (step === 1) return `${v >= 50 ? "On the tune all the way." : v >= 32 ? "A few notes slipped." : "Missed a lot of notes."} ${c >= 50 ? "You could feel the words." : "Looked a little nervous."}`;
+  return `${d >= 50 ? "Sharp and right on the beat." : d >= 32 ? "Nice, but a bit late at times." : "Late, and forgot some moves."} ${c >= 50 ? "Lights up the room." : "Quiet on stage so far."}`;
 }
 
 function Stars({ label, value, onPick }: { label: string; value: number; onPick: (v: number) => void }) {
   return (
-    <div className="flex items-center rounded-xl bg-panel pl-2" role="group" aria-label={label}>
+    <div className="flex items-center rounded-2xl bg-panel pl-2" role="group" aria-label={label}>
       <span className="w-14 shrink-0 text-xs font-bold">{label}</span>
       {[1, 2, 3, 4, 5].map((v) => (
         <button key={v} type="button" aria-label={`${label}: ${v} of 5`} aria-pressed={v === value} onClick={() => onPick(v)} className={`h-11 min-w-0 flex-1 text-2xl leading-none active:scale-90 side:h-10 ${v <= value ? "text-warning" : "text-line"}`}>★</button>
@@ -44,14 +46,12 @@ function Invite() {
   return (
     <Screen
       title="New audition"
-      sub={`${LINE} people come to your room for ${won(AUDITION)}`}
+      sub={`Up to ${LINE} people come to your room for ${won(AUDITION)}`}
       onBack={back}
-      art={<Art live label="The empty audition room" draw={(x, w, h, dpr, t) => hall(x, w, h, dpr, t, { line: [], walk: 1, c: "#2f7d5f" })} />}
+      art={<Art live label="The empty audition room" draw={(x, w, h, dpr, t) => hall(x, w, h, dpr, t, { line: [], walk: 1, c: HALL })} />}
     >
-      <p className="rounded-xl bg-panel p-3 text-sm">{full ? "All your trainee places are taken. Form a group or let someone go first." : poor ? "The company cannot afford an audition right now." : "Is this for a girl group or a boy group? Only girls or only boys will come."}</p>
-      <div className="grid grid-cols-2 gap-1.5">
-        {[false, true].map((b) => <Btn key={String(b)} kind="main" className="min-h-14!" off={full || poor} onClick={() => act((d) => hold(d, false, b))}>{b ? "Boy group" : "Girl group"}</Btn>)}
-      </div>
+      <p className="rounded-2xl bg-panel p-3 text-sm">{full ? "All your trainee places are taken. Form a group or let someone go first." : poor ? "The company cannot afford an audition right now." : "Girl group or boy group? Press one and the audition starts."}</p>
+      <GroupPick off={full || poor} onPick={(b) => act((d) => hold(d, false, b))} />
     </Screen>
   );
 }
@@ -109,7 +109,7 @@ function Room() {
     act((d) => { if (all) d.hall!.at = d.audition.length - 1; callNext(d); });
   };
   const last = h.at === s.audition.length - 1;
-  const then = ["Now they sing", "Now they dance", "Choose who gets in"][h.step]!;
+  const then = ["Now they sing", "Now they dance", "Choose who goes through"][h.step]!;
   const marks = h.rate[i.id] ?? [0, 0, 0, 0];
   const ask = (q: number) => {
     setSaid(q);
@@ -131,14 +131,11 @@ function Room() {
               const b = tick.current();
               let pose = idle(t, 0);
               if (h.step === 2 && b >= 0) {
-                const p = dance(MOVES[(i.id * 3 + Math.floor(b / 8)) % MOVES.length]!, Math.max(0, b - (1 - skill) * 0.3));
-                const k = 0.55 + skill * 0.45;
-                const q = { ...p };
-                for (const n of ["la", "lf", "ra", "rf", "lx", "ly", "rx", "ry", "x", "y", "lean", "nod"] as const) q[n] = pose[n] + (p[n] - pose[n]) * k;
-                pose = q;
+                const first = i.id * 3;
+                pose = attempt([first % MOVES.length, (first + 1) % MOVES.length], b, skill, i.id, t);
               } else if (h.step === 1 && b >= 0) pose = { ...pose, x: Math.sin((b * Math.PI) / 2) * 7, lean: Math.sin((b * Math.PI) / 2) * 2 };
               const open = h.step === 1 && b > 1 && b < beats(h.song) - 0.4 && b % 1 < 0.7;
-              hall(x, w, hh, dpr, t, { now: lookOf(i), line: s.audition.slice(h.at + 1).map((p) => lookOf(p)), walk: Math.min(1, (performance.now() - since.current) / WALK), pose, mood: open ? "sing" : "smile", c: "#2f7d5f" });
+              hall(x, w, hh, dpr, t, { now: lookOf(i), line: s.audition.slice(h.at + 1).map((p) => lookOf(p)), walk: Math.min(1, (performance.now() - since.current) / WALK), pose, mood: open ? "sing" : "smile", c: HALL });
             }}
           />
           {h.step && muted ? <Btn kind="main" className="absolute! top-2 left-1/2 -translate-x-1/2 px-4 shadow-lg" onClick={() => { wake(); toggle(); }}>{h.step === 1 ? "Turn sound on to hear them sing" : "Turn sound on"}</Btn> : null}
@@ -147,7 +144,7 @@ function Room() {
     >
       {h.step === 0 ? (
         <>
-          <p className="flex min-h-12 items-center rounded-xl bg-panel px-3 py-1 text-sm leading-tight font-bold" aria-live="polite">{said < 0 ? HELLO[i.id % HELLO.length]!.replace("{n}", i.n).replace("{a}", String(i.age)) : answer(i, said)}</p>
+          <p className="flex min-h-12 items-center rounded-2xl bg-panel px-3 py-1 text-sm leading-tight font-bold" aria-live="polite">{said < 0 ? HELLO[i.id % HELLO.length]!.replace("{n}", i.n).replace("{a}", String(i.age)) : answer(i, said)}</p>
           <div className="grid grid-cols-3 gap-1.5">
             {ASK.map((a, q) => <Btn key={a.q} on={said === q} className="text-xs!" onClick={() => ask(q)}>{a.q}</Btn>)}
           </div>
@@ -156,15 +153,16 @@ function Room() {
       ) : (
         <>
           {h.step === 1 ? (
-            <p className="rounded-xl bg-panel px-2 py-1 text-center text-base leading-tight font-bold" aria-label={tune.lines[word.line]!.w.join(" ").replace(/- /g, "")}>
+            <p className="rounded-2xl bg-panel px-2 py-1 text-center text-base leading-tight font-bold" aria-label={tune.lines[word.line]!.w.join(" ").replace(/- /g, "")}>
               {tune.lines[word.line]!.w.map((w, k) => <span key={k} className={k === word.at && on ? "text-accent underline" : k < word.at || !on ? "" : "text-muted"}>{w.endsWith("-") ? w.slice(0, -1) : `${w} `}</span>)}
             </p>
           ) : null}
           <p className="px-1 text-center text-xs leading-tight text-muted"><b>Kiwi:</b> {hint(i, h.step)}</p>
           {(h.step === 1 ? [0, 1] : [2, 3]).map((k) => <Stars key={k} label={MARKS[k]!} value={marks[k as 0]} onPick={(v) => act((d) => rate(d, i.id, k, v))} />)}
           {h.step === 2 ? <p className="px-1 text-center text-[11px] leading-tight text-muted">Visuals means style and stage presence.</p> : null}
-          <div className={`grid gap-1.5 ${h.step === 1 ? "grid-cols-3" : "grid-cols-2"}`}>
+          <div className={`grid gap-1.5 ${h.step === 1 ? "grid-cols-4" : "grid-cols-3"}`}>
             {h.step === 1 ? <Btn className="text-xs!" label={`Song: ${tune.t}. Change song`} onClick={() => act((d) => { d.hall!.song = (h.song + 1) % TUNES.length; })}>Other song</Btn> : null}
+            <Btn kind="line" className="text-xs!" off={s.audition.length < 5} label={`Send ${i.n} home`} onClick={() => act((d) => pass(d, i.id))}>Send home</Btn>
             <Btn className="text-xs!" onClick={() => setAgain(again + 1)}>{h.step === 1 ? "Sing again" : "Dance again"}</Btn>
             <Btn kind="main" className={last ? "text-xs!" : ""} onClick={() => move(false)}>{last ? then : "Next"}</Btn>
           </div>
@@ -181,31 +179,31 @@ function Choose() {
   const [last, setLast] = useState<number>();
   const list = [...s.audition].sort((a, b) => rated(s, b.id) - rated(s, a.id));
   const i = list.find((p) => p.id === last);
-  const max = Math.min(MAX_TRAINEES - s.trainees.length, Math.floor(s.cash / SIGN));
+  const max = places(s);
   const tap = (id: number) => {
     setLast(id);
     setIds(ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < max ? [...ids, id] : ids);
   };
   const marks = i && h.rate[i.id];
   return (
-    <Screen title={`Which ${h.boys ? "boys" : "girls"} get in?`} sub={ids.length >= max ? "You have no room for more" : `Your highest stars first. ${ids.length} picked`} onBack={back}>
-      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-4 gap-1 side:grid-cols-7">
+    <Screen title="Who goes to the show?" sub={ids.length >= max ? `All ${max} places are taken` : `${list.length} ${h.boys ? "boys" : "girls"}, ${max} places. ${ids.length} picked, highest stars first`} onBack={back}>
+      <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-5 gap-1 min-[420px]:grid-cols-6 side:grid-cols-8 [@media(max-height:480px)]:grid-cols-12">
         {list.map((p) => {
           const on = ids.includes(p.id);
           const n = rated(s, p.id);
           return (
             <button key={p.id} type="button" aria-pressed={on} onClick={() => tap(p.id)} className={`flex min-h-0 flex-col overflow-hidden rounded-lg bg-panel ${on ? "ring-3 ring-accent" : ""}`}>
-              <Face d={lookOf(p)} mood={on ? "smile" : "calm"} c={on ? "#8ee0a8" : "#d8e6de"} className="min-h-0 w-full flex-1" />
+              <Face d={lookOf(p)} mood={on ? "smile" : "calm"} c={on ? "#ff9cc8" : "#f3e6fb"} className="min-h-0 w-full flex-1" />
               <span className="w-full truncate text-center text-[11px] leading-tight font-bold">{p.n}</span>
-              <span className="w-full truncate text-center text-[10px] leading-tight text-muted">{n ? `★ ${n} of 20` : "Not rated"}</span>
+              <span className="w-full truncate text-center text-[10px] leading-tight text-muted">{n ? `★ ${n}` : "Not rated"}</span>
             </button>
           );
         })}
       </div>
       <p className="line-clamp-2 min-h-9 px-1 text-xs leading-tight">
-        {i ? <><b>{i.n}, {i.age}.</b> {TRAITS[i.trait]!.n}, {i.from}. {marks ? MARKS.map((m, k) => `${m} ${marks[k as 0] || "no stars"}`).join(", ") : ""}</> : "Tap everyone you want to train. Five or more makes a good start."}
+        {i ? <><b>{i.n}, {i.age}.</b> {TRAITS[i.trait]!.n}, {i.from}. {marks ? MARKS.map((m, k) => `${m} ${marks[k as 0] || "no stars"}`).join(", ") : ""}</> : "You cannot keep everyone. Tap the ones who go into your survival show. Five or more makes a good start."}
       </p>
-      <Btn kind="main" onClick={() => { const n = act((d) => { const b = d.hall!.boys; finish(d, ids); return side(d, b).length; }); back(); if (n >= 4 && !s.show && !s.groups.length) go({ k: "show" }); }}>{ids.length ? `Sign ${ids.length} for ${won(ids.length * SIGN)}` : "Send everyone home"}</Btn>
+      <Btn kind="main" onClick={() => { const n = act((d) => { const b = d.hall!.boys; finish(d, ids); return side(d, b).length; }); back(); if (ids.length && n >= 4 && (!s.show || s.show.phase === "done")) go({ k: "show" }); }}>{ids.length ? `Send ${ids.length} to the survival show for ${won(ids.length * SIGN)}` : "Send everyone home"}</Btn>
     </Screen>
   );
 }
