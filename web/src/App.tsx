@@ -5,12 +5,9 @@ import { hall } from "./art/hall.ts";
 import { stop } from "./audio/synth.ts";
 import { COMPANIES } from "./game/data.ts";
 import { begin, big, reach, renew, type State, won } from "./game/engine.ts";
-import { Audition } from "./ui/Audition.tsx";
 import { HALL } from "./ui/Turn.tsx";
-import { Form, ShowFlow } from "./ui/Cast.tsx";
-import { Album, EraPick, Fans, GoodsRoom, Hub, Members, Money, Release } from "./ui/Group.tsx";
-import { DanceRoom, SongRoom, StyleRoom } from "./ui/Make.tsx";
-import { Charts, Goals, Groups, Home, Person, Rooms, Trainees, Wall } from "./ui/Studio.tsx";
+import { Page } from "./ui/pages.tsx";
+import { Charts, Groups, Home, Trainees } from "./ui/Studio.tsx";
 import { Art, Btn, Ctx, Field, type Game, GroupPick, room, Screen, type View } from "./ui/kit.tsx";
 
 /** The name players see. index.html and vite.config.ts hold it too. */
@@ -56,6 +53,7 @@ export default function App() {
               <p>Form groups of 2 to 12, name them and their fans, then make the song, the dance, the outfits, the album and the goods. Run up to six groups at once.</p>
               <p>The public scores every release out of 100: balance and teamwork 30, performance 25, song 20, styling 15, choreography 10. You always see why.</p>
               <p>A good score brings fans and money. Under 45, or with an empty purse, that group goes bankrupt and its members are trainees again. The other groups carry on.</p>
+              <p>Once a song is out, made-up brands and TV shows call. Sign the contracts you like, film the ads and choose who steps forward on a show.</p>
               <p>Sound is off until you turn it on at the top.</p>
             </div>
           }
@@ -68,7 +66,7 @@ export default function App() {
                 </a>
                 .
               </p>
-              <p>Every trainee, group, company and new song here is invented. The music is made by the game itself. The 3D people are built from the free (CC0) sample characters that VRoid gives away. When you type to a trainee, the game picks one of its own answers. No AI service is used and nothing you type leaves this device. The audition voices are real singers from VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (licence CC BY 4.0), cut and changed for each trainee. "Row, Row, Row Your Boat" is a song from 1852 that anyone may sing. The fans are part of the game, and your letters never leave this device.</p>
+              <p>Every trainee, group, company, brand and new song here is invented. The music is made by the game itself. The 3D people are built from the free (CC0) sample characters that VRoid gives away. When you type to a trainee, the game picks one of its own answers. No AI service is used and nothing you type leaves this device. The audition voices are real singers from VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (licence CC BY 4.0), cut and changed for each trainee. "Row, Row, Row Your Boat" is a song from 1852 that anyone may sing. The fans are part of the game, and your letters never leave this device.</p>
             </div>
           }
         />
@@ -150,15 +148,7 @@ function Desk({ s, setS }: { s: State; setS: (s: State | null) => void }) {
       <Btn kind="main" onClick={() => setS(null)}>Start a new company</Btn>
     </Screen>
   );
-  const page = () => {
-    if (!v) return [<Home key="h" />, <Trainees key="t" />, <Groups key="g" />, <Charts key="c" />][tab];
-    if (!("id" in v)) {
-      const P = { audition: Audition, show: ShowFlow, form: Form, rooms: Rooms, past: Wall, goals: Goals }[v.k];
-      return <P />;
-    }
-    const P = { person: Person, group: Hub, song: SongRoom, dance: DanceRoom, style: StyleRoom, album: Album, goods: GoodsRoom, fans: Fans, money: Money, members: Members, release: Release, era: EraPick }[v.k];
-    return <P id={v.id} />;
-  };
+  const page = () => (v ? <Page v={v} /> : [<Home key="h" />, <Trainees key="t" />, <Groups key="g" />, <Charts key="c" />][tab]);
   return (
     <Ctx.Provider value={game}>
       <div className="absolute inset-0 flex flex-col">

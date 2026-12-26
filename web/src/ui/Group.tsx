@@ -3,7 +3,7 @@ import { light } from "../art/kit.ts";
 import { logo } from "../art/goods.ts";
 import { lineup, portrait } from "../art/stage.ts";
 import { CONCEPTS, GENRES, PLANS, STATS } from "../game/data.ts";
-import { balance, big, chem, crew, danceScore, front, goodsWeek, invest, known, nextEra, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
+import { balance, big, calls, chem, crew, danceScore, front, goodsWeek, invest, isOut, known, nextEra, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Pick, room, Screen, StageName, step, useGame, useGroup } from "./kit.tsx";
 import { mark3, Row, useEra } from "./Make.tsx";
 
@@ -42,6 +42,7 @@ export function Hub({ id }: { id: number }) {
         {tile("Fans", g.promise ? `Album week ${g.promise.week}` : `Love ${Math.round(g.love)}`, "fans")}
         {tile("Members", `Balance ${balance(s, m).total}`, "members")}
         {tile("Money", won(g.purse), "money")}
+        {isOut(g) ? <Btn onClick={() => go({ k: "work", id })} className="col-span-4">Brands, ads and TV shows{calls(g) ? <span className="rounded-full bg-accent px-2 text-xs text-white">{calls(g)} new</span> : null}</Btn> : null}
       </div>
       <Pick label="Plan for this week" value={`${plan.n}, ${won(plan.cost)}`} note={g.plan === 5 && g.fans < 20000 ? "Too few fans for a concert yet" : plan.d} onStep={(k) => act((d) => { const x = d.groups.find((q) => q.id === id)!; x.plan = step(x.plan, k, PLANS.length); })} />
       {out ? (

@@ -3,7 +3,7 @@ import { logo } from "../art/goods.ts";
 import { lineup } from "../art/stage.ts";
 import { wake } from "../audio/synth.ts";
 import { GENRES, PLANS, ROOMS, STATS, TRAITS } from "../game/data.ts";
-import { big, build, canForm, line, type Digest, FLOP, front, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
+import { big, BRANDS, build, calls, canForm, line, type Digest, FLOP, front, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, TV, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
 import { Age, Art, Bar, Btn, cast, Face, room, Screen, StageName, useGame, type View } from "./kit.tsx";
 import { birthday } from "../game/time.ts";
 import { Watch } from "./Turn.tsx";
@@ -28,8 +28,15 @@ function advice(s: State): { t: string; d: string; v?: View } {
   }
   if (g && wait(s, g) && g.era.done.every(Boolean)) return { t: "Go to next week", d: `${g.name} can release in week ${s.week + wait(s, g)}` };
   if (g) return { t: `Get ${g.name} ready`, d: "Song, dance, style, then release", v: { k: "group", id: g.id } };
+  const film = s.groups.flatMap((x) => (x.work?.deals ?? []).filter((d) => !d.ad).map((d) => ({ x, d })))[0];
+  if (film) return { t: `Film the ${BRANDS[film.d.b]!.n} ad`, d: `${film.x.name} has signed, now the brand waits`, v: { k: "work", id: film.x.id } };
   const old = s.groups.find((x) => s.week - (x.era.result?.week ?? 0) >= 4);
   if (old) return { t: `Start a new era for ${old.name}`, d: "Fans are ready for something new", v: { k: "era", id: old.id } };
+  const busy = s.groups.find((x) => calls(x));
+  if (busy) {
+    const offer = busy.work!.offers[0];
+    return { t: offer ? `${BRANDS[offer.b]!.n} wants an ad` : `${busy.name} on TV?`, d: offer ? `They would like to work with ${busy.name}` : `${TV[busy.work!.tv[0]!.k]!.n} sent an invitation`, v: { k: "work", id: busy.id } };
+  }
   if (s.show?.phase === "wait") return { t: "Go to next week", d: `Round ${s.show.round} of the show starts then` };
   if (s.show?.phase === "done") return { t: "Pick your line-up", d: "You have seen them all on stage", v: { k: "form" } };
   if (next.k === "form" && !s.show) return Math.max(line(s, true).length, line(s, false).length) < 4 ? { t: "Hold auditions", d: "You need at least 4 people for a show", v: { k: "audition" } } : { t: "Run a survival show", d: "Find out which new trainees fit together", v: { k: "show" } };
@@ -205,7 +212,7 @@ export function Goals() {
   const { s, back } = useGame();
   return (
     <Screen title="Goals" sub="Each one pays the company once" onBack={back}>
-      <ul className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-6">
+      <ul className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-7">
         {GOALS.map((g, i) => (
           <li key={g.t} className="flex min-h-0 items-center gap-2 rounded-lg bg-panel px-3 text-sm leading-tight">
             <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs ${s.goals.includes(i) ? "bg-btn text-btnink" : "border border-line"}`}>{s.goals.includes(i) ? "✓" : ""}</span>
