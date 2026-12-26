@@ -2,21 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { LOGO_FONTS, LOGO_LAYOUTS, LOGO_MARKS, logo } from "../art/goods.ts";
 import { MOVES } from "../art/pose.ts";
 import { lineup, perform, type Show as Stage } from "../art/stage.ts";
-import { type Player, play, stop } from "../audio/synth.ts";
+import { lines, SLIPS, slips } from "../art/troupe.ts";
+import { type Player, play, sections, stop } from "../audio/synth.ts";
 import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, STATS } from "../game/data.ts";
-import { balance, canReopen, coachDay, cover, crew, type Draft, draft, endRound, form, front, lookOf, mixTeams, mostly, openShow, pick, reopen, rnd, shift, side, SIZE, startPractice, suggest, swapKind, type Song, type Team, who, won } from "../game/engine.ts";
+import { balance, canReopen, coachDay, cover, crew, type Draft, draft, type Idol, endRound, form, front, lookOf, mixTeams, mostly, openShow, pick, reopen, rnd, shift, side, SIZE, startPractice, suggest, swapKind, type Song, type Team, who, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Colour, Face, Field, Parts, Pick, room, Screen, step, Tabs, useGame } from "./kit.tsx";
 
 /** Stop the music whenever a screen closes. */
 export const useQuiet = () => useEffect(() => stop, []);
 
 /** A song played by dancers. Calls back when it ends or is skipped. */
-export function Performance({ show, song, long, title, onEnd }: { show: Stage; song: Song; long: boolean; title: string; onEnd: () => void }) {
+export function Performance({ show, song, long, title, names, onEnd }: { show: Stage; song: Song; long: boolean; title: string; names?: (id: number) => string; onEnd: () => void }) {
   const { muted } = useGame();
   const player = useRef<Player>(null);
   const done = useRef(false);
   const [words, setWords] = useState("");
+  const [note, setNote] = useState("");
   const [go, setGo] = useState(false);
+  const [stage] = useState<Stage>(() => ({ ...show, lines: lines(song.parts, sections(long), show.cast.length) }));
   const start = () => {
     player.current = play(song, { muted, what: long, low: show.cast.filter((d) => d.look.man).length * 2 > show.cast.length });
     setGo(true);
@@ -36,6 +39,9 @@ export function Performance({ show, song, long, title, onEnd }: { show: Stage; s
       if (b >= p.length) return end();
       const k = p.at(b).kind;
       setWords(k === "verse" ? song.words[0] : k === "chorus" ? song.words[1] : k === "rap" ? song.words[2] : "");
+      if (!names || !stage.skill) return;
+      const now = slips(stage.lines!, stage.cast.map((d) => d.id), stage.skill, b, stage.take).filter((v) => b < v.block * 8 + 7);
+      setNote(now.length ? ((v) => `${names(v.id)} ${SLIPS[v.kind]}`)(now[Math.floor(((b % 8) - 1.5) / 5.5 * now.length)] ?? now[0]!) : "");
     }, 200);
     return () => window.clearInterval(timer);
   });
@@ -48,11 +54,11 @@ export function Performance({ show, song, long, title, onEnd }: { show: Stage; s
           const p = player.current;
           const b = p ? p.beat() : -1;
           const k = p && b >= 0 ? p.at(b).kind : "intro";
-          const lead = k === "verse" ? song.parts[0] : k === "rap" ? song.parts[2] : k === "chorus" ? song.parts[1].slice(0, 3) : [];
-          perform(x, show, w, h, dpr, t, b, lead, k === "chorus" ? 1 : 0.35);
+          perform(x, stage, w, h, dpr, t, b, k === "chorus" ? 1 : 0.35);
         }}
       />
       <p className="pointer-events-none absolute inset-x-4 bottom-20 text-center text-base font-bold text-white [text-shadow:0_1px_6px_#000]">{words}</p>
+      {note ? <p className="pointer-events-none absolute inset-x-0 top-2 mx-auto w-fit max-w-[92%] rounded-full bg-white/90 px-3 py-1 text-center text-sm font-bold text-[#5d3a6e]">{note}</p> : null}
       <div className="absolute inset-x-3 bottom-3 mx-auto flex max-w-md gap-2">
         {go ? null : <Btn kind="main" className="flex-1" onClick={start}>Start {song.title}</Btn>}
         <Btn className={go ? "ml-auto" : ""} onClick={end}>Skip</Btn>
@@ -65,6 +71,13 @@ export function Performance({ show, song, long, title, onEnd }: { show: Stage; s
 const Sides = ({ boys, onPick }: { boys: boolean; onPick: (b: boolean) => void }) => <Tabs list={["Girl group", "Boy group"]} value={boys ? 1 : 0} onPick={(i) => onPick(i === 1)} />;
 const TEAM = [["#f07aa8", "#ffc3da"], ["#6f9be8", "#bfdcff"], ["#e8b04a", "#ffe9ae"]] as const;
 const LETTER = ["A", "B", "C"];
+const partsOf = (m: Idol[]) => [m.slice(0, 2).map((i) => i.id), m.map((i) => i.id), m.slice(-1).map((i) => i.id)] as Song["parts"];
+/** Who made mistakes on stage, for the marks. */
+const slipped = (m: Idol[], round: number) => {
+  const all = slips(lines(partsOf(m), sections(false), m.length), m.map((i) => i.id), m.map((i) => i.s[1] / 100), 32, round);
+  const n = m.map((i) => ({ n: i.n, k: all.filter((v) => v.id === i.id).length })).filter((v) => v.k).sort((a, b) => b.k - a.k);
+  return n.length ? `Mistakes on stage: ${n.map((v) => `${v.n} ${v.k}`).join(", ")}.` : "Nobody made a mistake on stage.";
+};
 export function ShowFlow() {
   const { s, act, back, home, go } = useGame();
   const [turn, setTurn] = useState(0);
@@ -151,10 +164,10 @@ export function ShowFlow() {
     const m = crew(s, t.ids);
     if (stage === "walk") {
       const song = cover(t.song);
-      song.parts = [m.slice(0, 2).map((i) => i.id), m.map((i) => i.id), m.slice(-1).map((i) => i.id)];
+      song.parts = partsOf(m);
       const feel = GENRES[song.genre]!.feel;
       const moves = MOVES.flatMap((v, i) => (v.feel === feel ? [i] : []));
-      return <Performance key={`${show.round}-${turn}`} title={`Team ${LETTER[turn]}`} song={song} long={false} onEnd={() => setStage("marks")} show={{ cast: cast(m), moves, form: m.length < 4 ? 1 : 0, c1: TEAM[turn]![0], c2: TEAM[turn]![1], fans: 0 }} />;
+      return <Performance key={`${show.round}-${turn}`} title={`Team ${LETTER[turn]}`} song={song} long={false} names={(id) => who(s, id)?.n ?? ""} onEnd={() => setStage("marks")} show={{ cast: cast(m), moves, form: m.length < 4 ? 1 : 0, c1: TEAM[turn]![0], c2: TEAM[turn]![1], fans: 0, skill: m.map((i) => i.s[1] / 100), take: show.round }} />;
     }
     if (stage === "marks") return (
       <Screen title={`Team ${LETTER[turn]}: ${t.score} points`} sub={`${COVER_SONGS[t.song]!.t}, best on stage: ${who(s, t.mvp!)?.n ?? ""}`}>
@@ -164,6 +177,7 @@ export function ShowFlow() {
             <div className="rounded-2xl bg-panel p-2 text-sm">
               {t.sparks.map((p) => <div key={`${p.a}${p.b}`} className="flex justify-between"><span>{who(s, p.a)?.n} and {who(s, p.b)?.n}</span><b className={p.v < 42 ? "text-danger" : p.v >= 60 ? "text-success" : ""}>{p.v >= 60 ? "great" : p.v >= 42 ? "fine" : "clash"} {p.v}</b></div>)}
             </div>
+            <p className="line-clamp-2 text-xs">{slipped(m, show.round)}</p>
             <p className="text-xs font-bold">Give your heart to one of them</p>
             <div className="grid grid-cols-4 gap-1">
               {m.slice(0, 8).map((i) => (
