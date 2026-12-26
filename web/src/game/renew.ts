@@ -36,7 +36,6 @@ export function renew(s: State): State {
     s.tidy = 1;
   }
   for (const i of everyone(s)) {
-    i.age = Math.min(i.age, AGES[1]);
     // Everyone goes by one name now
     if (!i.real) i.n = i.n.split(" ")[0]!;
   }
@@ -58,6 +57,8 @@ export function renew(s: State): State {
   }
   // Saves from before every group had its own audition: whoever is waiting for a first group or is in the show may go on
   s.met = [...new Set([...(s.met ?? []), ...[...s.trainees, ...s.signed].map((i) => i.real ?? i.n)])];
+  // Before there was a calendar, nobody was older than this
+  if (s.day === undefined) for (const i of everyone(s)) i.age = Math.min(i.age, AGES[1]);
   if (s.tidy !== 2) {
     if (s.groups.length + s.past.length && !s.show && !s.before) for (const i of s.trainees) i.old = true;
     s.tidy = 2;

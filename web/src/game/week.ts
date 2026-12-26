@@ -1,4 +1,5 @@
 import { ACCS, BOTTOMS, COATS, PATS, SHOES, TOPS } from "../art/look.ts";
+import { cheers, spend } from "./time.ts";
 import { clamp, int, type Past, pick, rnd, songName, type State, won } from "./core.ts";
 import { GENRES, PLANS, RIVALS } from "./data.ts";
 import { fold, goodsWeek, rank, say, upkeep } from "./groups.ts";
@@ -10,7 +11,9 @@ export type Digest = { lines: string[]; folded: Past[]; money: number };
 export function week(s: State): Digest {
   const out: Digest = { lines: [], folded: [], money: 0 };
   const before = s.cash;
+  const party = cheers(spend(s, 7));
   s.week++;
+  if (party) out.lines.push(party);
   s.cash -= 1.2 + s.trainees.length * 0.2;
   for (const i of s.trainees) {
     i.en = clamp(i.en + 22);

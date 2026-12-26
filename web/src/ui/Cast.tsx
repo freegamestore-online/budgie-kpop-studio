@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { LOGO_FONTS, LOGO_LAYOUTS, LOGO_MARKS, logo } from "../art/goods.ts";
 import { MOVES } from "../art/pose.ts";
-import { lineup, perform, type Show as Stage } from "../art/stage.ts";
+import { eye, lineup, perform, type Show as Stage } from "../art/stage.ts";
 import { lines, SLIPS, slips } from "../art/troupe.ts";
 import { type Player, play, sections, stop } from "../audio/synth.ts";
 import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, STATS } from "../game/data.ts";
 import { balance, canReopen, coachDay, cover, crew, type Draft, draft, type Idol, endRound, form, front, isFresh, launchCost, line, lookOf, mixTeams, mostly, openShow, pick, reopen, rnd, shift, side, SIZE, startPractice, suggest, swapKind, type Song, type Team, who, won } from "../game/engine.ts";
-import { Art, Bar, Btn, cast, Colour, Face, Field, Parts, Pick, room, Screen, step, Tabs, useGame } from "./kit.tsx";
+import { Age, Art, Bar, Btn, cast, Colour, Face, Field, Parts, Pick, room, Screen, step, Tabs, useGame } from "./kit.tsx";
 
 /** Stop the music whenever a screen closes. */
 export const useQuiet = () => useEffect(() => stop, []);
@@ -19,6 +19,9 @@ export function Performance({ show, song, long, title, names, onEnd }: { show: S
   const [words, setWords] = useState("");
   const [note, setNote] = useState("");
   const [go, setGo] = useState(false);
+  // 0 is everyone, then each member alone
+  const [one, setOne] = useState(0);
+  const cam = useRef(eye());
   const [stage] = useState<Stage>(() => ({ ...show, lines: lines(song.parts, sections(long), show.cast.length) }));
   const start = () => {
     player.current = play(song, { muted, what: long, low: show.cast.filter((d) => d.look.man).length * 2 > show.cast.length });
@@ -54,13 +57,15 @@ export function Performance({ show, song, long, title, names, onEnd }: { show: S
           const p = player.current;
           const b = p ? p.beat() : -1;
           const k = p && b >= 0 ? p.at(b).kind : "intro";
-          perform(x, stage, w, h, dpr, t, b, k === "chorus" ? 1 : 0.35);
+          cam.current.id = one ? stage.cast[one - 1]?.id : undefined;
+          perform(x, stage, w, h, dpr, t, b, k === "chorus" ? 1 : 0.35, cam.current);
         }}
       />
       <p className="pointer-events-none absolute inset-x-4 bottom-20 text-center text-base font-bold text-white [text-shadow:0_1px_6px_#000]">{words}</p>
       {note ? <p className="pointer-events-none absolute inset-x-0 top-2 mx-auto w-fit max-w-[92%] rounded-full bg-white/90 px-3 py-1 text-center text-sm font-bold text-[#5d3a6e]">{note}</p> : null}
       <div className="absolute inset-x-3 bottom-3 mx-auto flex max-w-md gap-2">
         {go ? null : <Btn kind="main" className="flex-1" onClick={start}>Start {song.title}</Btn>}
+        {go && names && stage.cast.length > 1 ? <Pick label="Watch" value={one ? names(stage.cast[one - 1]!.id) : "Everyone"} className="min-w-0 flex-1" onStep={(d) => setOne(step(one, d, stage.cast.length + 1))} /> : null}
         <Btn className={go ? "ml-auto" : ""} onClick={end}>Skip</Btn>
       </div>
     </div>
@@ -79,7 +84,7 @@ const slipped = (m: Idol[], round: number) => {
   return n.length ? `Mistakes on stage: ${n.map((v) => `${v.n} ${v.k}`).join(", ")}.` : "Nobody made a mistake on stage.";
 };
 export function ShowFlow() {
-  const { s, act, back, home, go } = useGame();
+  const { s, act, back, go } = useGame();
   const [turn, setTurn] = useState(0);
   const [stage, setStage] = useState<"walk" | "marks" | "table">("walk");
   const [coach, setCoach] = useState([0, 1, 2]);
@@ -101,9 +106,9 @@ export function ShowFlow() {
       <ul className="list-disc space-y-1 rounded-2xl bg-panel p-3 pl-7 text-sm">
         <li>These are the trainees who passed your audition.</li>
         <li>Split them into teams and pick a hit song for each.</li>
-        <li>Send them to coaches for three days.</li>
+        <li>Send them to coaches for a few months.</li>
         <li>Watch them perform, see who works well together, give a heart.</li>
-        <li>After three rounds, choose your line-up.</li>
+        <li>After three rounds, choose your line-up. The show takes a bit over a year, so everyone has a birthday.</li>
       </ul>
       {isFresh(s, boys) ? null : <Btn kind="main" onClick={() => { back(); go({ k: "audition" }); }}>Hold an audition with new people first</Btn>}
       <Btn kind="main" off={pool.length < 4 || !isFresh(s, boys)} onClick={() => act((d) => openShow(d, boys))}>{pool.length < 4 ? `You need 4 ${boys ? "boys" : "girls"}` : "Start round 1"}</Btn>
@@ -111,7 +116,7 @@ export function ShowFlow() {
   );
   const teams = show.teams;
   if (show.phase === "teams") return (
-    <Screen title={`Round ${show.round}: teams`} sub="Tap someone to move them to the next team" onBack={back}>
+    <Screen title={`Round ${show.round}: teams`} sub={show.cake || "Tap someone to move them to the next team"} onBack={back}>
       <div className={`grid min-h-0 flex-1 gap-1.5 ${teams.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {teams.map((t, k) => (
           <div key={LETTER[k]} className="flex min-h-0 flex-col gap-1 rounded-2xl bg-panel p-1.5">
@@ -121,7 +126,8 @@ export function ShowFlow() {
             </Btn>
             <div className="grid min-h-0 flex-1 auto-rows-[minmax(0,6rem)] grid-cols-2 gap-1 side:auto-rows-[minmax(0,1fr)] side:grid-cols-4">
               {crew(s, t.ids).map((i) => (
-                <button key={i.id} type="button" onClick={() => act((d) => shift(d, i.id))} className="flex min-h-0 flex-col overflow-hidden rounded-lg bg-paper active:scale-95">
+                <button key={i.id} type="button" onClick={() => act((d) => shift(d, i.id))} className="relative flex min-h-0 flex-col overflow-hidden rounded-lg bg-paper active:scale-95">
+                  <Age i={i} />
                   <Face d={lookOf(i)} c={TEAM[k]![1]} className="min-h-0 w-full flex-1" />
                   <span className="w-full truncate text-center text-[11px] font-bold">{i.n}</span>
                 </button>
@@ -138,7 +144,7 @@ export function ShowFlow() {
     </Screen>
   );
   if (show.phase === "practice") return (
-    <Screen title={`Practice day ${show.day} of 3`} sub="Choose a coach for each team" onBack={back}>
+    <Screen title={`Practice, month ${(show.round - 1) * 4 + show.day}`} sub={show.cake || "Choose a coach for each team"} onBack={back}>
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 side:flex-row">
         {teams.map((t, k) => {
           const g = GENRES[COVER_SONGS[t.song]!.g]!;
@@ -157,7 +163,7 @@ export function ShowFlow() {
           );
         })}
       </div>
-      <Btn kind="main" onClick={() => { act((d) => coachDay(d, coach)); setTurn(0); setStage("walk"); }}>{show.day === 3 ? "Last practice, then the stage" : "Practise today"}</Btn>
+      <Btn kind="main" onClick={() => { act((d) => coachDay(d, coach)); setTurn(0); setStage("walk"); }}>{show.day === 3 ? "Last practice, then the stage" : "Practise"}</Btn>
     </Screen>
   );
   if (show.phase === "perform") {
@@ -183,6 +189,7 @@ export function ShowFlow() {
             <div className="grid grid-cols-4 gap-1">
               {m.slice(0, 8).map((i) => (
                 <button key={i.id} type="button" aria-pressed={t.heart === i.id} onClick={() => act((d) => { d.show!.teams[turn]!.heart = i.id; })} className={`relative flex h-19 flex-col overflow-hidden rounded-lg bg-panel ${t.heart === i.id ? "ring-3 ring-accent" : ""} side:h-14`}>
+                  <Age i={i} />
                   <Face d={lookOf(i)} mood="smile" c={TEAM[turn]![1]} className="min-h-0 w-full flex-1" />
                   <span className="w-full truncate text-center text-[11px] font-bold">{t.heart === i.id ? "♥ " : ""}{i.n}</span>
                 </button>
@@ -190,7 +197,10 @@ export function ShowFlow() {
             </div>
           </div>
         </div>
-        <Btn kind="main" onClick={() => { if (turn + 1 < teams.length) { setTurn(turn + 1); setStage("walk"); } else setStage("table"); }}>{turn + 1 < teams.length ? `Next: team ${LETTER[turn + 1]}` : "See the round result"}</Btn>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Btn onClick={() => setStage("walk")}>Watch again</Btn>
+          <Btn kind="main" onClick={() => { if (turn + 1 < teams.length) { setTurn(turn + 1); setStage("walk"); } else setStage("table"); }}>{turn + 1 < teams.length ? `Next: team ${LETTER[turn + 1]}` : "Round result"}</Btn>
+        </div>
       </Screen>
     );
     const best = [...teams].sort((a, b) => b.score! - a.score!);
@@ -200,11 +210,11 @@ export function ShowFlow() {
         sub={best.map((b) => `Team ${LETTER[teams.indexOf(b)]} ${b.score}`).join(", ")}
         art={<Art live label="The winning team" draw={(x, w, h, dpr, time) => { room(x, w, h, TEAM[teams.indexOf(best[0]!)]![0], TEAM[teams.indexOf(best[0]!)]![1]); lineup(x, cast(front(crew(s, best[0]!.ids))), w, h, dpr, time, 0, "smile"); }} />}
       >
-        <p className="rounded-2xl bg-panel p-3 text-sm">{show.round < 3 ? "Next round is next week. Mix the teams again to learn who else fits." : "That was the final round. You have seen everyone. Now choose who debuts."}</p>
+        <p className="rounded-2xl bg-panel p-3 text-sm">{show.round < 3 ? `Month ${show.round * 4} of the show. Mix the teams again to learn who else fits.` : "That was the final round. You have seen everyone. Now choose who debuts."}</p>
         {show.round < 3 ? (
           <div className="grid grid-cols-2 gap-1.5">
             <Btn onClick={() => { act((d) => { endRound(d); d.show!.phase = "done"; d.helped |= 1; }); go({ k: "form" }); }}>Finish early</Btn>
-            <Btn kind="main" onClick={() => { act(endRound); home(0); }}>Back to the studio</Btn>
+            <Btn kind="main" onClick={() => { act(endRound); setTurn(0); setStage("walk"); }}>Next round</Btn>
           </div>
         ) : <Btn kind="main" onClick={() => { act(endRound); go({ k: "form" }); }}>Choose the line-up</Btn>}
       </Screen>
@@ -236,7 +246,7 @@ export function Form() {
   const tone = (c1: string, c2: string) => setD({ ...d, c1, c2, logo: { ...d.logo, c: c1, c2 } });
   const picked = d.ids.length === size;
   return page === 0 ? (
-    <Screen title="Choose the line-up" sub={Object.keys(points).length ? "Best of the survival show first" : `${d.ids.length} of ${size} picked`} onBack={back}>
+    <Screen title="Choose the line-up" sub={Object.keys(points).length ? "Best of the show first. Ages are on the pictures" : `${d.ids.length} of ${size} picked`} onBack={back}>
       {isFresh(s, !boys) ? <Sides boys={boys} onPick={(b) => { setBoys(b); setSize(Math.min(5, side(s, b).length)); setD({ ...d, ids: [] }); }} /> : null}
       <div className="flex gap-1.5">
         <Pick label="Members" value={size} className="flex-1" onStep={(k) => { const n = Math.max(SIZE[0], Math.min(max, size + k)); setSize(n); setD({ ...d, ids: d.ids.slice(0, n) }); }} />
@@ -247,7 +257,8 @@ export function Form() {
           const on = d.ids.includes(i.id);
           const k = i.s.indexOf(Math.max(...i.s));
           return (
-            <button key={i.id} type="button" aria-pressed={on} onClick={() => flip(i.id)} className={`flex min-h-0 flex-col overflow-hidden rounded-lg bg-panel ${on ? "ring-3 ring-accent" : ""}`}>
+            <button key={i.id} type="button" aria-pressed={on} onClick={() => flip(i.id)} className={`relative flex min-h-0 flex-col overflow-hidden rounded-lg bg-panel ${on ? "ring-3 ring-accent" : ""}`}>
+              <Age i={i} />
               <Face d={lookOf(i)} c={on ? "#ff9cc8" : "#f3e6fb"} className="min-h-0 w-full flex-1" />
               <span className="w-full truncate text-center text-[11px] leading-tight font-bold">{i.n}</span>
               <span className="w-full truncate text-center text-[10px] leading-tight text-muted">{i.old ? "From before" : `${STATS[k]} ${Math.round(i.s[k]!)}`}</span>
@@ -267,6 +278,7 @@ export function Form() {
       onBack={() => setPage(0)}
       art={<Art label="Logo and members" draw={(x, w, h, dpr) => { room(x, w, h, "#ffffff", "#fbe6f3"); logo(x, d.logo, d.name || "Your group", w / 2, h * 0.2, w * 0.7, h * 0.32); lineup(x, cast(front(m)), w, h, dpr, 0, 0, "smile", 0.97, h * 0.37); }} />}
     >
+      <p className="line-clamp-2 px-1 text-xs text-muted">{m.map((i) => `${i.n} ${i.age}`).join(", ")}</p>
       <Field label="Group" value={d.name} onChange={(name) => setD({ ...d, name })} onDice={() => setD({ ...d, name: act((x) => pick(x, GROUP_NAMES)) })} max={16} />
       <Field label="Fandom" value={d.fandom} onChange={(fandom) => setD({ ...d, fandom })} onDice={() => setD({ ...d, fandom: act((x) => pick(x, FANDOMS)) })} max={16} />
       <LogoEdit value={d.logo} onChange={(l) => setD({ ...d, logo: l })} />

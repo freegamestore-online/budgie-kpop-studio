@@ -3,6 +3,7 @@ import { COACHES, COVER_SONGS, GENRES } from "./data.ts";
 import { say } from "./groups.ts";
 import { crew, isFresh, line, mostly, who } from "./people.ts";
 import { bond, chem, pair } from "./score.ts";
+import { BREAK, cheers, LESSON, spend } from "./time.ts";
 
 export function openShow(s: State, boys = mostly(s.trainees)): boolean {
   const n = line(s, boys).length;
@@ -32,7 +33,7 @@ export function startPractice(s: State): boolean {
   s.show!.day = 1;
   return true;
 }
-/** One day with the coaches. choice holds one coach for each team. */
+/** Five weeks with the coaches. choice holds one coach for each team. */
 export function coachDay(s: State, choice: number[]) {
   const show = s.show!;
   show.teams.forEach((t, k) => {
@@ -56,6 +57,7 @@ export function coachDay(s: State, choice: number[]) {
     t.mood = clamp(t.mood + (good ? 4 : v < 42 ? -7 : 0));
     t.log = c === 5 ? `${a!.n} slept through three alarms. Everyone feels better.` : good ? pick(s, [`${a!.n} helped ${b!.n} with the hard part.`, `${a!.n} and ${b!.n} stayed late to practise together.`, `${b!.n} made ${a!.n} laugh at the right moment.`]) : v < 42 ? pick(s, [`${a!.n} and ${b!.n} argued about the count.`, `${b!.n} felt ignored by ${a!.n}.`]) : pick(s, [`${a!.n} asked the coach for one more run.`, `${b!.n} wrote notes on both hands.`]);
   });
+  show.cake = cheers(spend(s, LESSON).filter((i) => show.teams.some((t) => t.ids.includes(i.id))));
   if (++show.day > 3) {
     show.phase = "perform";
     show.teams.forEach((t) => markTeam(s, t));
@@ -100,13 +102,16 @@ export function endRound(s: State) {
     const h = t.heart && who(s, t.heart);
     if (h) h.s[3] = clamp(h.s[3] + 3, 0, 99);
   }
+  const mine = show.teams.flatMap((t) => t.ids);
+  show.cake = cheers(spend(s, BREAK).filter((i) => mine.includes(i.id)));
   if (show.round >= 3) {
     show.phase = "done";
     say(s, "The survival show is over. Time to choose a line-up.");
     s.helped |= 1;
   } else {
     show.round++;
-    show.phase = "wait";
-    show.next = s.week + 1;
+    show.phase = "teams";
+    for (const i of crew(s, mine)) i.en = clamp(i.en + 30);
+    mixTeams(s, show.teams.length);
   }
 }
