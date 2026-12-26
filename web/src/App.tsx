@@ -12,6 +12,9 @@ import { DanceRoom, SongRoom, StyleRoom } from "./ui/Make.tsx";
 import { Charts, Goals, Groups, Home, Person, Rooms, Trainees, Wall } from "./ui/Studio.tsx";
 import { Art, Btn, Ctx, Field, type Game, GroupPick, room, Screen, type View } from "./ui/kit.tsx";
 
+/** The name players see. index.html and vite.config.ts hold it too. */
+const NAME = "K-pop-World";
+/** Never rename this: every saved game is kept under it. */
 const KEY = "budgie-kpop-studio";
 function load(): State | null {
   try {
@@ -27,6 +30,10 @@ export default function App() {
   const [s, setS] = useState(load);
   const [asking, setAsking] = useState(false);
   const best = s ? s.groups.reduce((a, g) => a + g.fans, 0) : 0;
+  // The store puts its own listing name into the page, so the tab gets the real one here
+  useEffect(() => {
+    document.title = NAME;
+  }, []);
   useEffect(() => {
     try {
       if (s) localStorage.setItem(KEY, JSON.stringify(s));
@@ -39,7 +46,7 @@ export default function App() {
     <GameShell
       topbar={
         <GameTopbar
-          title="K-pop-World"
+          title={NAME}
           stats={s ? [{ label: "Money", value: won(s.cash), accent: true }, { label: "Fans", value: big(best) }] : []}
           onRestart={() => setAsking(true)}
           rules={
