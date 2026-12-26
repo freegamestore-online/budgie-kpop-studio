@@ -3,7 +3,7 @@ import { light } from "../art/kit.ts";
 import { logo } from "../art/goods.ts";
 import { lineup, portrait } from "../art/stage.ts";
 import { CONCEPTS, PLANS, STATS } from "../game/data.ts";
-import { balance, big, calls, chem, crew, danceScore, front, goodsWeek, invest, isOut, known, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
+import { APP, balance, big, calls, chem, crew, danceScore, front, goodsWeek, invest, isOut, known, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Pick, room, Screen, StageName, step, useGame, useGroup } from "./kit.tsx";
 import { mark3, Row, useEra } from "./Make.tsx";
 
@@ -42,12 +42,13 @@ export function Hub({ id }: { id: number }) {
         {tile("Fans", g.promise ? `Album week ${g.promise.week}` : `Love ${Math.round(g.love)}`, "fans")}
         {tile("Members", `Balance ${balance(s, m).total}`, "members")}
         {tile("Money", won(g.purse), "money")}
-        <Btn onClick={() => go({ k: out ? "era" : "stylist", id })} className={isOut(g) ? "col-span-2 px-1! text-xs!" : "col-span-4"}>{out ? "Concept area" : "Concept and stylist"}</Btn>
+        <Btn onClick={() => go({ k: "clips", id })} className={`px-1! text-xs! ${isOut(g) && !out ? "col-span-1" : "col-span-2"}`}>{isOut(g) && !out ? "Videos" : `Videos on ${APP}`}</Btn>
+        {out ? null : <Btn onClick={() => go({ k: "stylist", id })} className={`px-1! text-xs! ${isOut(g) ? "col-span-1" : "col-span-2"}`}>{isOut(g) ? "Concept" : "Concept and stylist"}</Btn>}
         {isOut(g) ? <Btn onClick={() => go({ k: "work", id })} className="col-span-2 px-1! text-xs!">Brands, ads and TV{calls(g) ? <span className="rounded-full bg-accent px-2 text-xs text-white">{calls(g)}</span> : null}</Btn> : null}
       </div>
       <Pick label="Plan for this week" value={`${plan.n}, ${won(plan.cost)}`} note={g.plan === 5 && g.fans < 20000 ? "Too few fans for a concert yet" : plan.d} onStep={(k) => act((d) => { const x = d.groups.find((q) => q.id === id)!; x.plan = step(x.plan, k, PLANS.length); })} />
       {out ? (
-        <Btn kind="main" onClick={() => go({ k: "era", id })}>{"Start a new era"}</Btn>
+        <Btn kind="main" onClick={() => go({ k: "era", id })}>Concept area: start a new era</Btn>
       ) : left ? <Btn kind="line" onClick={() => { act((d) => { d.groups.find((q) => q.id === id)!.era.done.fill(true); }); home(0); }}>Rehearsing. Release opens in week {s.week + left}.</Btn> : <Btn kind="main" onClick={() => go({ k: "release", id })}>Release {e.song.title}</Btn>}
     </Screen>
   );
