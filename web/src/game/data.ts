@@ -21,6 +21,19 @@ export const NAMES: Name[] = [
   ...pool("Seoul, raised in Sydney", false, "Hazel/헤이즐,Tessa/테사"),
   ...pool("Seoul, raised in Melbourne", true, "Callum/캘럼,Declan/데클런"),
   ...pool("Seoul, raised in New York", true, "Miles/마일스,Jasper/재스퍼"),
+  // More people, so that every new group can have an audition full of new faces
+  ...pool("Korea", false, "Dahwa/다화,Haesol/해솔,Nabyeol/나별,Haeseul/해슬,Eunbyeol/은별,Boreum/보름,Seulbi/슬비,Sebyeol/세별,Dabyeol/다별,Dallae/달래,Haeon/해온,Seohwa/서화,Dansol/단솔,Eunsol/은솔,Yesol/예솔,Haebom/해봄,Yeonbom/연봄,Eunbom/은봄,Seobom/서봄,Haran/하란,Seoran/서란,Yeran/예란,Soran/소란,Garan/가란,Yuran/유란,Dohwa/도화,Yeonhwa/연화,Chaehwa/채화,Seolhwa/설화,Ihwa/이화,Naryeong/나령,Soryeong/소령,Haryeong/하령,Miryeong/미령,Seoryeon/서련,Haryeon/하련,Boyeong/보영,Naon/나온,Yeoni/연이,Dayul/다율,Gayul/가율,Yeyul/예율,Chaeyul/채율,Eunyul/은율,Miyul/미율,Seojae/서재,Yejae/예재,Boseul/보슬,Aram/아람,Taerin/태린,Gyurin/규린,Dorin/도린,Hyesol/혜솔,Hyeyul/혜율,Hyebom/혜봄,Hyedam/혜담,Jidam/지담,Chaedam/채담,Eundam/은담,Yudam/유담,Nadam/나담,Bodam/보담,Chaerim/채림,Seorim/서림,Suhwa/수화,Subom/수봄,Hyoju/효주,Hyosol/효솔,Hyorim/효림,Naerin/내린,Bitna/빛나,Seulah/슬아,Byeolbit/별빛,Onbit/온빛,Eunbit/은빛,Darae/다래,Sorim/소림,Haeryeon/해련,Haemi/해미,Chaena/채나,Seona/서나,Hyeryeon/혜련,Jion/지온"),
+  ...pool("Korea", true, "Doyul/도율,Hayul/하율,Siheon/시헌,Seoheon/서헌,Doheon/도헌,Yunheon/윤헌,Gyuheon/규헌,Haegang/해강,Taegang/태강,Dohan/도한,Taehan/태한,Taeram/태람,Taedam/태담,Hyeondam/현담,Seodam/서담,Dodam/도담,Gyudam/규담,Taebeom/태범,Seungbeom/승범,Gyubeom/규범,Dobeom/도범,Hyeonbeom/현범,Hanbeom/한범,Garon/가론,Taeon/태온,Juon/주온,Gyuon/규온,Seungon/승온,Taeho/태호,Gyuho/규호,Hyeonyul/현율,Hanyul/한율,Muyul/무율,Geonyul/건율,Dongyul/동율,Juyul/주율,Geonjae/건재,Taejae/태재,Hanjae/한재,Seungjae/승재,Gyujae/규재,Dojae/도재,Hojae/호재,Haejae/해재,Yujae/유재,Dongha/동하,Geonha/건하,Hyeonha/현하,Juha/주하,Taeyeol/태열,Hyeonyeol/현열,Gyuyeol/규열,Doyeol/도열,Jiyeol/지열,Hanyeol/한열,Haeyeol/해열,Gyeore/겨레,Doseon/도선,Haeseong/해성,Munseong/문성,Taeseong/태성,Gyuseong/규성,Doseong/도성,Taegyu/태규,Gyuchan/규찬,Dochan/도찬,Hanchan/한찬,Gichan/기찬,Gyuwon/규원,Dowon/도원,Hanwon/한원,Geonwon/건원,Hyeonwon/현원,Gyuyeong/규영,Isaem/이샘,Hansaem/한샘,Hanbit/한빛,Eungyeol/은결,Taegyeol/태결,Dogyeol/도결,Seogyeol/서결,Dangyeol/단결,Hogyeol/호결,Hanul/한울,Dohun/도훈,Haehun/해훈,Gyuhun/규훈,Seohun/서훈,Taeseo/태서,Doseo/도서,Yunseo/윤서"),
+  ...pool("Japan", false, "Ayame/아야메,Chiyo/치요,Fumika/후미카,Hanane/하나네,Komugi/코무기,Konoha/코노하,Koharu/코하루,Mahiro/마히로,Michiru/미치루,Mikoto/미코토,Minori/미노리,Nagisa/나기사,Nanoha/나노하,Natsuha/나츠하,Nozomi/노조미,Otoha/오토하,Rinka/린카,Sayuki/사유키,Shiori/시오리,Shizuka/시즈카,Suzuka/스즈카,Suzune/스즈네,Tomoka/토모카,Wakana/와카나,Yoshino/요시노,Yuzuha/유즈하,Futaba/후타바,Madoka/마도카,Midori/미도리,Hotaru/호타루,Akane/아카네,Kohaku/코하쿠,Tsumugi/츠무기,Hiyori/히요리"),
+  ...pool("Japan", true, "Arata/아라타,Daichi/다이치,Eiji/에이지,Hayato/하야토,Kanata/카나타,Kenshin/켄신,Kyohei/쿄헤이,Makoto/마코토,Masaki/마사키,Minato/미나토,Satoru/사토루,Shoma/쇼마,Souta/소타,Subaru/스바루,Taiki/타이키,Takumi/타쿠미,Takuto/타쿠토,Tomoya/토모야,Tsubasa/츠바사,Yoshiki/요시키,Yusei/유세이,Rintaro/린타로,Kosuke/코스케,Shinya/신야,Sosuke/소스케,Raito/라이토,Ikki/잇키"),
+  ...pool("China", false, "Yutong/위통,Mengyao/멍야오,Shiyao/스야오,Yaxin/야신,Yanran/옌란,Wanqing/완칭,Xiaohe/샤오허,Muqing/무칭,Ruoyi/뤄이,Linxi/린시,Yunxi/윈시,Zhilan/즈란,Wenjing/원징,Luoyi/뤄이"),
+  ...pool("China", true, "Jingxuan/징쉬안,Wenbo/원보,Yunfan/윈판,Zhiyuan/즈위안,Chengze/청저,Ruichen/루이천,Hanwen/한원,Weichen/웨이천,Xinghe/싱허,Yihang/이항,Shaoyu/샤오위,Jinhai/진하이,Kaiwen/카이원"),
+  ...pool("Thailand", false, "Mali/말리,Fahsai/파사이,Kaew/깨우,Praewa/프래와,Pailin/파이린,Namwan/남완,Nuan/누안,Saifon/사이폰,Rungfa/룽파,Tubtim/탑팀"),
+  ...pool("Thailand", true, "Tanawat/타나왓,Kawin/카윈,Phayu/파유,Pakin/파킨,Thiwa/티와,Singha/싱하,Saran/사란,Thara/타라,Nuea/느아,Phoom/푸엄"),
+  ...pool("Seoul, raised in Los Angeles", false, "Isla/아일라,Willa/윌라,Maeve/메이브,Phoebe/피비"),
+  ...pool("Seoul, raised in Sydney", false, "Matilda/마틸다,Piper/파이퍼,Freya/프레야,Harriet/해리엇"),
+  ...pool("Seoul, raised in Melbourne", true, "Lachlan/라클런,Angus/앵거스,Hudson/허드슨,Hamish/헤이미시"),
+  ...pool("Seoul, raised in New York", true, "Beckett/베켓,Emmett/에밋,Rowan/로언,Archer/아처"),
 ];
 export const TRAITS = [
   { n: "Mood maker", d: "Lifts everyone's teamwork" },
