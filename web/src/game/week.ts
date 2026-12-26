@@ -2,6 +2,7 @@ import { ACCS, BOTTOMS, COATS, PATS, SHOES, TOPS } from "../art/look.ts";
 import { cheers, spend } from "./time.ts";
 import { clamp, int, type Past, pick, rnd, songName, type State, won } from "./core.ts";
 import { GENRES, PLANS, RIVALS } from "./data.ts";
+import { clipsWeek } from "./clips.ts";
 import { dealsWeek } from "./deals.ts";
 import { fold, goodsWeek, rank, say, upkeep } from "./groups.ts";
 import { crew } from "./people.ts";
@@ -64,7 +65,7 @@ export function week(s: State): Digest {
     else if (g.plan === 0) for (const i of m) i.en = clamp(i.en + 4);
     g.love = clamp(g.love - 0.8);
     g.fans = Math.round(g.fans * (0.985 + g.love / 5000));
-    out.lines.push(...dealsWeek(s, g));
+    out.lines.push(...dealsWeek(s, g), ...clipsWeek(s, g));
     // Healthy groups pay the company its share
     if (g.purse > 45) {
       const share = (g.purse - 45) * 0.3;
@@ -128,6 +129,7 @@ export const GOALS: { t: string; pay: number; ok: (s: State) => boolean }[] = [
   { t: "Win 200,000 fans in one group", pay: 40, ok: (s) => s.groups.some((g) => g.fans >= 200000) },
   { t: "Film your first ad", pay: 6, ok: (s) => s.groups.some((g) => g.work?.ads.length) },
   { t: "Go on a TV show", pay: 4, ok: (s) => s.groups.some((g) => (g.work?.seen ?? -1) >= 0) },
+  { t: "Get a song trending", pay: 8, ok: (s) => s.groups.some((g) => g.feed?.some((c) => c.hot)) },
 ];
 export const eras = (s: State) => s.groups.flatMap((g) => [g.era, ...g.past]);
 /** Pay out goals that were just reached; returns their names. */
