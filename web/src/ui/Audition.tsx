@@ -7,7 +7,7 @@ import type { Dancer } from "../art/stage.ts";
 import { beats, damaged, place, singer, solo, TUNES } from "../audio/sing.ts";
 import { play, stop, wake } from "../audio/synth.ts";
 import { HELLO, TRAITS } from "../game/data.ts";
-import { AUDITION, callNext, cover, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, won } from "../game/engine.ts";
+import { AUDITION, callBack, callNext, cover, earlier, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, swapKind, won } from "../game/engine.ts";
 import { weigh } from "../game/closer.ts";
 import { answer, reply as exact } from "../game/reply.ts";
 import { ASK, notice } from "../game/talk.ts";
@@ -94,7 +94,9 @@ function Room({ who }: { who?: number }) {
     seen.current = lookOf(i);
     since.current = performance.now();
   }
-  const tune = TUNES[h.song]!;
+  // Songs are spread out by chance, so only now and then do two people sing the same one
+  const pick = (h.song + ((i.id * 2654435761) >>> 13)) % TUNES.length;
+  const tune = TUNES[pick]!;
   useEffect(() => {
     setWord({ line: 0, at: -1 });
     tick.current = () => -1;
@@ -106,14 +108,14 @@ function Room({ who }: { who?: number }) {
     let timer = 0;
     let off = stop;
     const start = window.setTimeout(() => {
-      const p = step === 1 ? solo(h.song, singer(i), muted) : play(cover((i.id * 5) % 6), { muted, what: "chorus", low: i.man });
-      const end = step === 1 ? beats(h.song) : 16;
+      const p = step === 1 ? solo(pick, singer(i), muted) : play(cover((i.id * 5) % 6), { muted, what: "chorus", low: i.man });
+      const end = step === 1 ? beats(pick) : 16;
       off = () => { p.stop(); stop(); };
       tick.current = p.beat;
       setOn(true);
       timer = window.setInterval(() => {
         const b = p.beat();
-        if (step === 1) setWord((w) => { const n = place(h.song, b); return n.line === w.line && n.at === w.at ? w : n; });
+        if (step === 1) setWord((w) => { const n = place(pick, b); return n.line === w.line && n.at === w.at ? w : n; });
         if (b < end) return;
         window.clearInterval(timer);
         off();
@@ -128,7 +130,7 @@ function Room({ who }: { who?: number }) {
       setOn(false);
     };
     // One turn per person, song and replay
-  }, [i.id, step, h.song, round, muted]);
+  }, [i.id, step, pick, round, muted]);
   const move = (all: boolean) => {
     if (!muted) wake();
     setText("");
@@ -180,14 +182,16 @@ function Room({ who }: { who?: number }) {
                 pose = attempt([first % MOVES.length, (first + 1) % MOVES.length], b, skill, i.id, t);
               } else if (step === 1 && b >= 0) {
                 const g = Math.sin((b * Math.PI) / 2);
-                // One hand near the heart, swaying with the song
-                pose = { ...idle(t, 0), x: g * 7, hip: g * 3, lean: g * 2, look: g * 6, nod: g * 3, yaw: 0, ra: 22, rf: -88 + Math.sin(b * 0.8) * 10, front: 1, la: 16 + Math.max(0, g) * 14, lf: 14 + Math.max(0, g) * 26 };
-                if (b > 1 && b < beats(h.song) - 0.4) mood = "sing";
+                // Arms loose, opening a little with the song
+                pose = { ...idle(t, 0), x: g * 7, hip: g * 3, lean: g * 2, look: g * 6, nod: g * 3, yaw: 0, la: 15 + Math.max(0, g) * 15, lf: 12 + Math.max(0, g) * 30, ra: 15 + Math.max(0, -g) * 15, rf: 12 + Math.max(0, -g) * 30 };
+                if (b > 1 && b < beats(pick) - 0.4) mood = "sing";
               }
               hall(x, w, hh, dpr, t, { now: lookOf(i), gone: gone.current, walk: Math.min(1, here / WALK), pose, mood, c: HALL });
             }}
           />
-          {step && muted ? <Btn kind="main" className="absolute! top-2 left-1/2 -translate-x-1/2 px-4 whitespace-nowrap shadow-lg" onClick={() => { wake(); toggle(); }}>{step === 1 ? "Turn sound on to hear them" : "Turn sound on"}</Btn> : null}
+          {again ? null : <SwitchKind className="absolute! top-2 left-2" />}
+          {!again && earlier(s) ? <Btn className="absolute! bottom-2 left-2 text-xs! shadow-lg" label={`Go back to ${earlier(s)!.n}`} onClick={() => { setText(""); act(callBack); }}>‹ Back to {earlier(s)!.n}</Btn> : null}
+          {step && muted ? <Btn kind="main" className="absolute! bottom-2 right-2 px-4 whitespace-nowrap shadow-lg" onClick={() => { wake(); toggle(); }}>{step === 1 ? "Turn sound on to hear them" : "Turn sound on"}</Btn> : null}
         </>
       }
     >
@@ -198,7 +202,7 @@ function Room({ who }: { who?: number }) {
         </p>
       ) : null}
       {step ? <p className="px-1 text-center text-xs leading-tight text-muted"><b>Kiwi:</b> {hint(i, step)}</p> : null}
-      {step ? stars : null}
+      {stars}
       {step === 2 ? <p className="px-1 text-center text-[11px] leading-tight text-muted">Visuals means style and stage presence.</p> : null}
       {step === 0 ? (
         <>
@@ -210,7 +214,6 @@ function Room({ who }: { who?: number }) {
             <input value={text} maxLength={80} aria-label={`Type a message to ${i.n}`} placeholder={`Say something to ${i.n}`} autoComplete="off" enterKeyHint="send" onChange={(e) => setText(e.target.value)} className="h-11 min-w-0 flex-1 rounded-2xl border-2 border-line bg-panel px-3 text-base outline-none placeholder:text-muted focus:border-accent" />
             <Btn off={!text.trim()} onClick={send}>Send</Btn>
           </form>
-          {stars}
         </>
       ) : null}
       <div className={`grid gap-1.5 ${step === 1 && !again ? "grid-cols-4" : again ? (step === 1 ? "grid-cols-2" : "grid-cols-1") : step ? "grid-cols-3" : "grid-cols-[1fr_2fr]"} ${again && !step ? "hidden" : ""}`}>
@@ -221,6 +224,13 @@ function Room({ who }: { who?: number }) {
       </div>
     </Screen>
   );
+}
+
+/** Pressed the wrong one? This changes between girls and boys until the survival show starts. */
+function SwitchKind({ className = "" }: { className?: string }) {
+  const { s, act } = useGame();
+  const to = s.hall!.boys ? "girl" : "boy";
+  return <Btn kind="line" className={`text-xs! ${className}`} label={`Change to a ${to} group`} onClick={() => act(swapKind)}>⇄ {to === "boy" ? "Boy" : "Girl"} group</Btn>;
 }
 
 /** Everyone's picture with your stars, where you decide who goes into the show. */
@@ -238,7 +248,7 @@ function Board({ ids, setIds }: { ids: number[]; setIds: (v: number[]) => void }
   const marks = i ? (h.rate[i.id] ?? []) : [];
   const words = [["Talk", 4], ["Singing", 0], ["Emotion", 1], ["Dance", 2], ["Visuals", 3]] as const;
   return (
-    <Screen title="Your audition board" sub={ids.length >= max ? `All ${max} places in the show are taken` : `${list.length} ${h.boys ? "boys" : "girls"}, ${max} places in the show. ${ids.length} picked`} onBack={back}>
+    <Screen title="Your audition board" sub={ids.length >= max ? `All ${max} places in the show are taken` : `${list.length} ${h.boys ? "boys" : "girls"}, ${max} places in the show. ${ids.length} picked`} onBack={back} right={<SwitchKind />}>
       <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-6 gap-1 rounded-2xl border-2 border-line bg-cork p-1 side:grid-cols-8 [@media(max-height:480px)]:grid-cols-12">
         {list.map((p) => {
           const on = ids.includes(p.id);
