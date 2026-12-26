@@ -6,7 +6,7 @@ import { dark, light, luma, mix } from "./kit.ts";
 
 export type Person = { id: number; look: Look; fit: Fit };
 /** Feet at x and y in picture points, s points to a metre. */
-export type Figure = { d: Person; x: number; y: number; s: number; pose: Pose; mood: Mood; still?: boolean };
+export type Figure = { d: Person; x: number; y: number; s: number; pose: Pose; mood: Mood; still?: boolean; /** The poses follow a smooth path of their own. */ sure?: boolean };
 
 // ---------- small maths ----------
 type M3 = number[];
@@ -95,21 +95,37 @@ export function solve(b: Body, p: Pose, lift = 0): Skeleton {
     const flat = (g: number, z: number): V3 => unit([Math.sin(g * RAD) * s * Math.sqrt(1 - z * z), -Math.cos(g * RAD) * Math.sqrt(1 - z * z), z]);
     // Hands on hips and crossed arms blend in and out, so an arm never snaps from one to the other
     const ramp = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-    const crossed = ramp((-57 - fa) / 14);
-    const low = ramp(-fa / 18);
+    const crossed = ramp((-57 - fa) / 14) * (1 - p.arms);
+    const low = ramp(-fa / 18) * (1 - p.arms);
     const f = Math.max(0, Math.min(1, p.front));
     const mix = (v: number, w: number, k: number) => v + (w - v) * k;
     const open = 0.05 + Math.min(0.42, (bend / 180) * 0.45) * (1 - over * 0.6);
     const zu = mix(mix(mix(open, -0.22, low), open + 0.12, f), 0.3, crossed);
     const zf = mix(mix(mix(0.12 + Math.sin(Math.min(90, bend) * RAD) * 0.42 * (1 - over * 0.55), 0.3, low), 0.62 - over * 0.3, f), 0.78, crossed);
-    child(`${side}Shoulder`, "upperChest", Z(s * Math.min(0.42, Math.max(0, ua - 70) * 0.0055)));
+    child(`${side}Shoulder`, "upperChest", Z(s * mix(Math.min(0.42, Math.max(0, ua - 70) * 0.0055), Math.max(0, (side === "left" ? p.ru : p.lu) + 0.1) * 0.34, p.arms)));
     const torso = R.get("upperChest")!;
-    const upper = app(torso, flat(ua, zu));
     child(`${side}UpperArm`, `${side}Shoulder`);
+    let upper = app(torso, flat(ua, zu));
+    let fore = app(torso, flat(fa, zf));
+    if (p.arms > 0.001) {
+      // Dancing: the hand reaches for a place and the elbow follows
+      const [ho, hu, ht, he] = side === "left" ? [p.ro, p.ru, p.rt, p.re] : [p.lo, p.lu, p.lt, p.le];
+      const [l1, l2] = [Math.hypot(...sub(J(`${side}LowerArm`), J(`${side}UpperArm`))), Math.hypot(...sub(J(`${side}Hand`), J(`${side}LowerArm`)))];
+      const g = scale([ho * s, hu, ht], l1 + l2);
+      const len = Math.max(Math.abs(l1 - l2) + 0.02, Math.min((l1 + l2) * 0.985, Math.hypot(...g)));
+      const dir = unit(g);
+      const lift = he * Math.PI * 0.5;
+      const want: V3 = [s * (Math.sin(lift) + 0.22), -Math.cos(lift), -0.3];
+      const pole = unit(sub(want, scale(dir, dot(want, dir))));
+      const c = Math.max(-1, Math.min(1, (l1 * l1 + len * len - l2 * l2) / (2 * l1 * len)));
+      const elbow = add(scale(dir, l1 * c), scale(pole, l1 * Math.sqrt(1 - c * c)));
+      const k = p.arms;
+      upper = unit(add(scale(upper, 1 - k), scale(app(torso, unit(elbow)), k)));
+      fore = unit(add(scale(fore, 1 - k), scale(app(torso, unit(sub(scale(dir, len), elbow))), k)));
+    }
     const r0 = mul(arc(app(torso, [s, 0, 0]), upper), torso);
     put(`${side}UpperArm`, r0, T.get(`${side}UpperArm`)!);
     child(`${side}LowerArm`, `${side}UpperArm`);
-    const fore = app(torso, flat(fa, zf));
     const r1 = mul(arc(app(r0, [s, 0, 0]), fore), r0);
     put(`${side}LowerArm`, r1, T.get(`${side}LowerArm`)!);
     const [v, q] = side === "left" ? [p.rv, p.rq] : [p.lv, p.lq];
@@ -135,6 +151,18 @@ export function solve(b: Body, p: Pose, lift = 0): Skeleton {
   return { m, head: R.get("head")!, at: T.get("head")!, chest: R.get("upperChest")!, chestAt: add(T.get("upperChest")!, app(R.get("upperChest")!, sub(J("head"), J("upperChest")))) };
 }
 
+/** Where a hand is in the picture, to put something in it. */
+export function grasp(s: Stage3, f: Figure, side: "l" | "r"): [number, number] {
+  const b = s.body.get(f.d.look.man ? "boy" : "girl");
+  if (!b) return [f.x, f.y];
+  const n = b.bones.indexOf(side === "l" ? "rightMiddleProximal" : "leftMiddleProximal");
+  const m = solve(b, f.pose).m;
+  const j = b.joints[n]!;
+  const at = (k: number) => m[n * 12 + k * 4]! * j[0] + m[n * 12 + k * 4 + 1]! * j[1] + m[n * 12 + k * 4 + 2]! * j[2] + m[n * 12 + k * 4 + 3]!;
+  const px = f.s * f.d.look.tall * (f.d.look.man ? 0.985 : 1);
+  return [f.x + at(0) * px, f.y - at(1) * px];
+}
+
 const FINGERS = ["Index", "Middle", "Ring", "Little"];
 
 // ---------- hair ----------
@@ -154,11 +182,11 @@ const STYLES: Record<number, { scalp?: boolean; locks: Lock[]; tip: number }> = 
   15: { scalp: true, locks: [["twin", ALL], ["braid", ["all"]]], tip: -0.25 },
   8: { scalp: true, locks: [["fumi", ALL]], tip: 0.02 },
   9: { scalp: true, locks: [["hm", ALL]], tip: 0.02 },
-  10: { scalp: true, locks: [["vita", ALL]], tip: 0.02 },
-  11: { scalp: true, locks: [["fumi", ALL, undefined, 0.05, 1.5]], tip: -0.02 },
+  10: { scalp: true, locks: [["vita", ["fringe"], undefined, 0.07, 0.8], ["hm", ["side", "cap", "long"]]], tip: 0.02 },
+  11: { scalp: true, locks: [["fumi", ALL, undefined, 0.05, 1.2]], tip: 0 },
   12: { scalp: true, locks: [["hm", ["side", "cap", "long"]], ["fumi", ["cap"]]], tip: 0.02 },
   13: { scalp: true, locks: [["fumi", ALL, [0.006, 80], 0.17]], tip: 0.02 },
-  14: { scalp: true, locks: [["vita", ["fringe"]], ["hm", ["side", "cap", "long"]]], tip: 0.02 },
+  14: { scalp: true, locks: [["hm", ALL, undefined, 0.07, 0.62]], tip: 0.03 },
 };
 
 // ---------- pieces made in code ----------
@@ -284,6 +312,14 @@ export function draw(s: Stage3, w: number, h: number, list: Figure[], t: number)
   list.forEach((f, i) => one(s, w, h, f, t, 0.7 - (i / Math.max(1, list.length)) * 1.5, 0.6 / Math.max(1, list.length), ink));
   gl.disable(gl.BLEND);
 }
+/** Boys stand square on both feet with their arms down, instead of tipping a hip or folding their hands. */
+function plain(q: Pose): Pose {
+  if (q.arms > 0.5) return q;
+  const w = 1 - q.arms * 2;
+  const to = (a: number, b: number, k: number) => a + (b - a) * k * w;
+  const [l, r] = [Math.min(1, Math.max(0, -q.lf / 30)), Math.min(1, Math.max(0, -q.rf / 30))];
+  return { ...q, hip: to(q.hip, 0, 0.8), x: to(q.x, 0, 0.5), lx: Math.min(q.lx, to(q.lx, -31, 1)), rx: Math.max(q.rx, to(q.rx, 31, 1)), la: to(q.la, 13, l), lf: to(q.lf, 9, l), ra: to(q.ra, 13, r), rf: to(q.rf, 9, r) };
+}
 function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, room: number, ink: boolean) {
   const { gl } = s;
   const { look, fit, id } = f.d;
@@ -293,7 +329,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const J = (n: string) => b.joints[b.bones.indexOf(n)]!;
   const high = fit.shoes === 4 || fit.shoes === 1;
   const lift = girl && high ? b.lift : 0;
-  const k = solve(b, f.pose, lift);
+  const k = solve(b, girl ? f.pose : plain(f.pose), lift);
   const px = f.s * look.tall * (girl ? 1 : 0.985);
   // Long hair trails behind quick turns and steps
   let sway = 0;
@@ -329,7 +365,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const chest = girl ? 1.2 : 1.31;
   // A close collar under loose tops, so the neckline sits well
   const crew: Cloth = { m: "dress", tex: "dress", c: c1, c2, sleeve: girl ? 0.15 : 0.18, hem: J("neck")[1] - 0.075, topY: J("neck")[1] - 0.012, fat: 0.004 };
-  if (top === 0) { sleeve = elbow - 0.02; wear.push({ m: "hoodie", runs: ["cloth"], topY: J("neck")[1] - 0.018, tex: "tee", c: c1, c2, sleeve, badge: fit.pat ? 0 : 1 + (id % 2), pat: fit.pat, fat: -0.004 }, crew); }
+  if (top === 0) { sleeve = elbow - 0.02; wear.push({ m: "hoodie", runs: ["cloth"], topY: J("neck")[1] - 0.018, tex: "tee", c: c1, c2, sleeve, badge: fit.pat ? 0 : girl ? 1 + (id % 2) : 1, pat: fit.pat, fat: -0.004 }, crew); }
   else if (top === 1 || top === 5) {
     sleeve = elbow - 0.02;
     wear.push({ m: "shirt", tex: "shirt", c: c1, c2: top === 1 ? "#ffffff" : light(c2, 0.75), mask: 1, pat: top === 5 && !fit.pat ? 1 : fit.pat, hem: skirt ? belt - 0.1 : 0 });
@@ -338,7 +374,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
     if (top === 6) sleeve = elbow - 0.02;
     wear.push({ m: "hoodie", runs: ["cloth"], topY: J("neck")[1] - 0.018, tex: "tee", c: c1, c2, sleeve, fat: -0.004, pat: top === 6 ? 6 : fit.pat, c3: top === 6 ? light(c1, 0.8) : undefined, shine: top === 6 ? 0.25 : 0 }, crew);
   } else if (top === 2) wear.push({ m: "dress", tex: "dress", c: c1, c2, hem: belt, fat: 0.002, pat: fit.pat });
-  else if (top === 3) wear.push({ m: "hoodie", runs: long ? ["cloth", "hood"] : undefined, tex: "hoodie", c: c1, c2, pat: fit.pat, badge: fit.pat ? 0 : 1 + (id % 2), trim: 0.0 });
+  else if (top === 3) wear.push({ m: "hoodie", runs: long ? ["cloth", "hood"] : undefined, tex: "hoodie", c: c1, c2, pat: fit.pat, badge: fit.pat ? 0 : girl ? 1 + (id % 2) : 1, trim: 0.0 });
   else if (top === 4) { sleeve = wrist - 0.03; wear.push({ m: "dress", tex: "frill", c: c1, c2, mask: 1, sleeve, hem: belt + 0.015, fat: 0.003, pat: fit.pat }); }
   else if (top === 6) { sleeve = elbow - 0.09; wear.push({ m: "dress", tex: "dress", c: c1, c2, sleeve, hem: belt, topY: J("neck")[1] - 0.012, fat: 0.004, pat: 6, c3: light(c1, 0.8), shine: 0.25 }); }
   else { sleeve = elbow - 0.01; wear.push({ m: "hoodie", runs: ["cloth"], topY: J("neck")[1] - 0.018, tex: "hoodie", c: c1, c2, sleeve, badge: 4, pat: fit.pat, cuff: J("leftUpperArm")[0] + 0.05, trim: 0.018 }, { ...crew, c: c2 }); }
@@ -370,7 +406,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
     else wear.push({ m: "dress", tex: "dress", c: c3, c2: c1, topY: loose ? waist - 0.012 : waist + 0.045, len: [waist, 1.36] });
   } else if (fit.bottom === 1) wear.push({ ...legs, c: denim, c2, bulk: [0.034, 0.78], fat: 0.003 });
   else if (fit.bottom === 4) wear.push({ ...legs, c: c3, c2, bulk: [0.026, 0.84], fat: 0.004 });
-  else if (fit.bottom === 5) wear.push({ ...legs, c: c3, c2, c3: "#ffffff", bulk: [0.014, 0.8], stripe: girl ? 0.118 : 0.135 });
+  else if (fit.bottom === 5) wear.push({ ...legs, c: c3, c2, bulk: [0.014, 0.8] });
   else if (fit.bottom === 6) wear.push({ ...legs, c: c3, c2, topY: waist - (top === 0 || top === 3 || top === 7 ? 0.05 : 0.01), hem: kneeY + 0.045, bulk: [0.03, 0.9], fat: 0.005, trim: 0.012 });
   else wear.push({ ...legs, c: fit.bottom === 0 ? c3 : dark(c3, 0.1), c2, bulk: [0.004, 0.8], fat: 0.001 });
   // Shoes
@@ -399,11 +435,11 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   s.use(true);
   view();
   s.bones(k.m);
-  const skin = (line: number, sock: number, c: string, fat: number, only: [number, number], sleeveAt: number) => {
+  const skin = (line: number, sock: number, c: string, fat: number, only: [number, number], sleeveAt: number, out = none) => {
     s.set("K", 0);
     s.set("C1", ...tone(SKINS[look.skin] ?? SKINS[1]!));
     s.set("C2", ...tone(c));
-    s.set("X", none, only[0], only[1], J("neck")[1] - 0.075);
+    s.set("X", out, only[0], only[1], J("neck")[1] - 0.075);
     s.set("Y", sleeveAt, sock, 0, 0);
     s.set("fat", fat);
     s.set("ink", line);
@@ -420,6 +456,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const layers = (l: number) => {
     skin(l, sockY, sockC, 0, [-1, bare], cover);
     if (boot && (skirt || shorts)) skin(l, 2, shoeC, 0.011, [footY - 0.05, fit.shoes === 3 ? kneeY - 0.05 : footY + 0.13], none);
+    if (!girl && (top === 0 || top === 2 || top === 6 || top === 7)) skin(l, throat - (top === 2 ? -0.03 : 0.004), top === 7 ? c2 : c1, 0.0045, [throat - 0.052, 9], 0, 0.078);
     for (const q of wear) cloth(q, l);
   };
   layers(0);
@@ -440,6 +477,8 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const who = (look.face + look.eye * 4) % 7;
   const mixes: Record<string, number>[] = girl ? [{}, { face0: 0.75 }, { face1: 0.8 }, { face2: 0.8 }, { face0: 0.4, face1: 0.4 }, { face1: 0.4, face2: 0.4 }, { face0: 0.35, face2: 0.35 }] : [{}, { face0: 1 }, { face0: 0.5 }, { face0: -0.4 }, { face0: 0.8 }, { face0: 0.25 }, { face0: -0.2 }];
   const want: Record<string, number> = { ...mixes[who], _wide: (hash(id, 1) - 0.55) * 0.13, _eye: (hash(id, 2) - 0.85) * 0.24, _long: (hash(id, 3) - 0.5) * 0.24, _tilt: (hash(id, 4) - 0.45) * 0.34, _gap: (hash(id, 5) - 0.5) * 0.005, _tall: (hash(id, 6) - 0.7) * 0.22 };
+  // Boys: narrower eyes, a firmer jaw and stronger, straighter brows
+  if (!girl) Object.assign(want, { _wide: hash(id, 1) * 0.07 - 0.02, _eye: -0.1 - hash(id, 2) * 0.1, _tall: -0.1 - hash(id, 6) * 0.14, _long: 0.06 + hash(id, 3) * 0.18, _brow: 0.65 + hash(id, 7) * 0.55 });
   const beat = Math.abs(Math.sin(t * 9 + id));
   if (m === "smile") Object.assign(want, { smile: 0.75, up: 0.35 });
   else if (m === "sing") Object.assign(want, beat > 0.6 ? { a: 0.55 + beat * 0.25, up: 0.5 } : { o: 0.55, up: 0.3 });
@@ -460,9 +499,10 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
     s.set("C1", ...tone(SKINS[look.skin] ?? SKINS[1]!));
     s.set("C2", ...tone(fit.lip || look.lip));
     s.set("C3", ...tone(fit.shadow || "#c98a78"));
-    s.set("X", girl ? 0.2 : 0.08, girl ? 0.0045 : -0.003, girl ? 0.55 : 0.2, fit.shadow ? 0.42 : girl ? 0.12 : 0);
+    const lips = girl ? 0.55 : fit.lip && fit.lip !== look.lip ? 0.4 : 0;
+    s.set("X", girl ? 0.2 : -0.85, girl ? 0.0045 : -0.003, lips, fit.shadow ? 0.42 : girl ? 0.12 : 0);
     s.set("Y", 0, 0, 0, look.mark);
-    s.set("L", 0, fit.gem, girl ? 0.004 : 0.022, t);
+    s.set("L", 0, fit.gem, girl ? 0.004 : 0.04, t);
     s.set("ink", l);
     s.draw(b, "face", ["skin"], girl ? "face-girl" : "face-boy");
     s.set("K", 3);
@@ -504,7 +544,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   if (girl) s.draw(b, "face", ["lash"], "lash");
   s.set("C1", ...tone(mix(dark(hairC, 0.35), "#5b4038", 0.35)));
   s.set("A", 0.88);
-  s.draw(b, "face", ["brow"], girl ? `brow${look.brow % 2}` : "brow2");
+  s.draw(b, "face", ["brow"], `brow${look.brow % 2}`);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
 }
