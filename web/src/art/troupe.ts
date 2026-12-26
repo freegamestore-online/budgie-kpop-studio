@@ -1,4 +1,5 @@
 // Who stands where while a group performs: one singer in the light, everyone else spread out behind, moving smoothly between places.
+import type { Fault } from "../game/core.ts";
 import { type Count, count, idle, type Slip, slip, steps, travel, trip } from "./pose.ts";
 import { MOVES, SOLOS } from "./steps.ts";
 import type { Pose } from "./look.ts";
@@ -170,7 +171,10 @@ const REPLY = SOLOS[SOLOS.length - 1]!;
 /** Nobody comes closer to anyone than about this. */
 const ROOM = 230;
 /** Everyone's place and pose right now. `now` is in seconds. `skill` lets weak dancers slip up where everyone can see it. */
-export function troupe(p: Plan, ids: number[], moves: number[], beat: number, t: number, now: number, skill?: number[], take = 0): Placed[] {
+/** The mistakes of a song they have practised, in place of ones left to chance. */
+const known = (v?: number[] | Fault[]): v is Fault[] => !!v && typeof v[0] !== "number";
+const wrong = (v: Fault[], id: number, block: number) => (v.find((f) => f.id === id && f.block === block && f.kind < 5)?.kind ?? 0) as Slip;
+export function troupe(p: Plan, ids: number[], moves: number[], beat: number, t: number, now: number, skill?: number[] | Fault[], take = 0): Placed[] {
   const find = (b: number) => Math.max(0, p.lines.reduce((a, l, j) => (b >= l.from ? j : a), 0));
   const [k, ahead] = [find(beat), find(beat + 1.4)];
   const [line, set, next] = [p.lines[k]!, p.sets[k]!, p.sets[ahead]!];
@@ -217,7 +221,7 @@ export function troupe(p: Plan, ids: number[], moves: number[], beat: number, t:
     if (beat < 0) return { id, x: w.x, z: w.z, pose: idle(t, i), sings: false, glow: w.glow, oops: false };
     // Real people are never exactly together: always a hair early or late
     const late = (((id * 37) % 11) / 11 - 0.5) * 0.16;
-    const kind = skill && !sings ? slip(id, block + take * 11, skill[i]!) : 0;
+    const kind = known(skill) ? wrong(skill, id, block) : skill && !sings ? slip(id, block + take * 11, skill[i]!) : 0;
     const { pose, step, oops } = trip(kind, (b) => steps((j) => part(p, moves, id, i, j), b + late), beat, beat - block * 8, t, id);
     w.s = step;
     return { id, x: w.x + step, z: w.z, pose: travel(pose, w.vx, w.vz, t, id), sings, glow: w.glow, oops };
@@ -226,9 +230,14 @@ export function troupe(p: Plan, ids: number[], moves: number[], beat: number, t:
 
 export const SLIPS = ["", "came in late", "went the wrong way", "forgot the next move", "stumbled, but got right back in"];
 /** Every slip on stage up to a beat, for those who aren't singing at that moment. */
-export function slips(list: Line[], ids: number[], skill: number[], beat: number, take = 0): { id: number; kind: Slip; block: number }[] {
+export function slips(list: Line[], ids: number[], skill: number[] | Fault[], beat: number, take = 0): { id: number; kind: Slip; block: number }[] {
   const out: { id: number; kind: Slip; block: number }[] = [];
   for (let block = 0; block * 8 + 1.5 < beat; block++) ids.forEach((id, i) => {
+    if (known(skill)) {
+      const kind = wrong(skill, id, block);
+      if (kind) out.push({ id, kind, block });
+      return;
+    }
     const kind = slip(id, block + take * 11, skill[i]!);
     if (kind && !list.some((l) => l.ids.includes(id) && l.from <= block * 8 + 3 && l.to > block * 8 + 3)) out.push({ id, kind, block });
   });

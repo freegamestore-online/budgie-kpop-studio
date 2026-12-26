@@ -18,7 +18,7 @@ const FANS: [number, number, number, string, string, number, number, number, str
   [1, 1.03, 10, "#1b1618", "", 1, 7, 0, "#e9a9a0", "#ffffff", 0, 0],
   [0, 0.98, 1, "#2a1c1a", "#a06c48", 1, 0, 0, "#a5dcf2", "#ffffff", 8, 1],
 ];
-const fan = (i: number): Person => {
+export const fan = (i: number): Person => {
   const [m, tall, hair, hairC, tipC, skin, top, coat, c1, c2, acc, pat] = FANS[i]!;
   const look: Look = { skin, face: i % 4, eye: i % 5, iris: "#4a2f24", brow: i % 3, lip: "#d08a86", mark: 0, man: !!m, tall, hair, hairC, tipC, shadow: "", gem: 0 };
   const fit: Fit = { hair, hairC, tipC, lip: look.lip, shadow: "", gem: 0, top, coat, bottom: 1, shoes: 0, acc, c1, c2, c3: "#6f86ae", pat };
