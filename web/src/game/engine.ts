@@ -5,4 +5,6 @@ export * from "./score.ts";
 export * from "./groups.ts";
 export * from "./show.ts";
 export * from "./week.ts";
+export * from "./brands.ts";
+export * from "./deals.ts";
 export * from "./renew.ts";
