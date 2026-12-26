@@ -9,6 +9,7 @@ import { play, stop, wake } from "../audio/synth.ts";
 import { HELLO, TRAITS } from "../game/data.ts";
 import { auditionFee, callBack, callNext, cover, earlier, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, swapKind, won } from "../game/engine.ts";
 import { weigh } from "../game/closer.ts";
+import { intro } from "../game/past.ts";
 import { answer, reply as exact } from "../game/reply.ts";
 import { ASK, notice } from "../game/talk.ts";
 import { Art, Btn, Face, GroupPick, Screen, Stars, Tabs, useGame } from "./kit.tsx";
@@ -55,7 +56,7 @@ function Invite() {
   );
 }
 
-const hello = (i: Idol) => HELLO[i.id % HELLO.length]!.replace("{n}", i.n).replace("{a}", String(i.age));
+const hello = (i: Idol) => HELLO[i.id % HELLO.length]!.replace("{n}", i.n).replace("{a}", String(i.age)) + " " + intro(i);
 /** Everything said so far, newest at the bottom, like a script. */
 function Script({ i, lines }: { i: Idol; lines: Line[] }) {
   const box = useRef<HTMLDivElement>(null);
@@ -83,6 +84,9 @@ function Room({ who }: { who?: number }) {
   const [on, setOn] = useState(false);
   const [page, setPage] = useState(0);
   const [text, setText] = useState("");
+  // Who you leaned in to look at. A new person always starts from your chair
+  const [close, setClose] = useState<number>();
+  const near = useRef({ v: 0, at: 0 });
   const since = useRef(performance.now());
   const spoke = useRef(0);
   const tick = useRef<() => number>(() => -1);
@@ -189,10 +193,15 @@ function Room({ who }: { who?: number }) {
                 pose = { ...idle(t, 0), x: g * 7, hip: g * 3, lean: g * 2, look: g * 6, nod: g * 3, yaw: 0, la: 15 + Math.max(0, g) * 15, lf: 12 + Math.max(0, g) * 30, ra: 15 + Math.max(0, -g) * 15, rf: 12 + Math.max(0, -g) * 30 };
                 if (b > 1 && b < beats(pick) - 0.4) mood = "sing";
               }
-              hall(x, w, hh, dpr, t, { now: lookOf(i), gone: gone.current, walk: Math.min(1, here / WALK), pose, mood, c: HALL });
+              const zoom = near.current;
+              const move = Math.min(0.1, (performance.now() - zoom.at) / 1000) * 1.8;
+              zoom.at = performance.now();
+              zoom.v = here < WALK ? 0 : Math.max(0, Math.min(1, zoom.v + (close === i.id && step < 2 ? move : -move)));
+              hall(x, w, hh, dpr, t, { near: zoom.v, now: lookOf(i), gone: gone.current, walk: Math.min(1, here / WALK), pose, mood, c: HALL });
             }}
           />
           {again ? null : <SwitchKind className="absolute! top-2 left-2" />}
+          {step < 2 ? <Btn kind="line" className="absolute! top-2 right-2 text-xs! shadow-lg" label={close === i.id ? "Back to your desk" : `Look closer at ${i.n}'s face and hair`} onClick={() => setClose(close === i.id ? undefined : i.id)}>{close === i.id ? "− Back" : "+ Closer"}</Btn> : null}
           {!again && earlier(s) ? <Btn className="absolute! bottom-2 left-2 text-xs! shadow-lg" label={`Go back to ${earlier(s)!.n}`} onClick={() => { setText(""); act(callBack); }}>‹ Back to {earlier(s)!.n}</Btn> : null}
           {step && muted ? <Btn kind="main" className="absolute! bottom-2 right-2 px-4 whitespace-nowrap shadow-lg" onClick={() => { wake(); toggle(); }}>{step === 1 ? "Turn sound on to hear them" : "Turn sound on"}</Btn> : null}
         </>
