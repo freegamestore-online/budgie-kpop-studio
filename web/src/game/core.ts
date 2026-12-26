@@ -1,6 +1,8 @@
 import { type Cover, type Logo, type Stick } from "../art/goods.ts";
 import { type Fit, type Look } from "../art/look.ts";
 import { GENRES, RIVALS, TITLES } from "./data.ts";
+import type { Clip } from "./clips.ts";
+import type { Work } from "./deals.ts";
 import { hold } from "./people.ts";
 
 export type Four = [number, number, number, number];
@@ -13,12 +15,17 @@ export type Song = {
 };
 export type Result = { week: number; total: number; parts: Part[]; money: number; cost: number; fans: number; rank: number; verdict: "loved" | "liked" | "shaky" | "flop" };
 export type Part = { n: string; got: number; max: number; why: string };
-export type Era = { concept: number; song: Song; moves: number[]; form: number; fits: Record<number, Fit>; cover: Cover; done: boolean[]; heat: number; result?: Result };
+export type Era = { concept: number; song: Song; moves: number[]; form: number; fits: Record<number, Fit>; cover: Cover; done: boolean[]; heat: number; /** How curious the videos made people before it came out. */ buzz?: number; prac?: Practice; result?: Result };
 export type Goods = { on: boolean; price: number; sold: number };
 export type Letter = { week: number; text: string; replies: string[]; promise?: number; kept?: boolean };
+/** A mistake in the new song: in which eight counts, and whether you told them. */
+export type Fault = { id: number; kind: 1 | 2 | 3 | 4 | 5 | 6; block: number; fixed?: boolean };
+export type Practice = { faults: Fault[]; runs: number; week: number; /** 1 for the dance, 2 for the singing. */ heard: number; rest?: number[]; good?: number[] };
+/** `cover` is who sings their part, 0 when the song waits, and nothing until you choose. */
+export type Away = { id: number; why: number; back: number; cover?: number };
 export type Group = {
   id: number; name: string; fandom: string; c1: string; c2: string; members: number[]; leader: number; logo: Logo; purse: number; fans: number; love: number;
-  era: Era; past: Era[]; plan: number; stick: Stick; goods: Goods[]; tee: { c: string; pat: number }; card: { bg: number; mood: number }; letters: Letter[]; promise?: { week: number; title: string }; born: number; log: string[];
+  era: Era; past: Era[]; plan: number; stick: Stick; goods: Goods[]; tee: { c: string; pat: number }; card: { bg: number; mood: number }; letters: Letter[]; promise?: { week: number; title: string }; born: number; log: string[]; /** Brands and TV shows, once a song is out. */ work?: Work; /** Their videos, newest first. */ feed?: Clip[]; /** Who is resting at home. */ away?: Away[];
 };
 export type Team = { ids: number[]; song: number; learn: Four; mood: number; log: string; score?: number; parts?: Part[]; mvp?: number; heart?: number; sparks: { a: number; b: number; v: number }[] };
 /** Trainees of one kind only: all girls or all boys. */
@@ -32,7 +39,7 @@ export type Past = { name: string; fandom: string; c1: string; c2: string; logo:
 export type Row = { t: string; by: string; heat: number; mine?: number };
 export type State = {
   v: 1; company: string; r: number; next: number; week: number; /** The day it is, counted from the first January. */ day?: number; cash: number; trainees: Idol[]; signed: Idol[]; groups: Group[]; past: Past[]; trend: number;
-  show?: Show; hall?: Hall; /** The audition just finished, which can be opened again until the show starts. */ before?: Queue & { ids: number[]; paid?: number }; /** Everyone who ever stood in the audition room. */ met?: string[]; /** What they looked like, so that new people look new too. */ faces?: string[]; /** Which changes an old save has been through. */ tidy?: number; last?: boolean; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
+  show?: Show; hall?: Hall; /** The audition just finished, which can be opened again until the show starts. */ before?: Queue & { ids: number[]; paid?: number }; /** Everyone who ever stood in the audition room. */ met?: string[]; /** What they looked like, so that new people look new too. */ faces?: string[]; /** Which changes an old save has been through. */ tidy?: number; last?: boolean; /** How you look in the practice room mirrors. */ me?: number; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
 };
 
 export const START = 100;
