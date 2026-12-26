@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { damaged, TUNES, voicesOk } from "../audio/sing.ts";
 import { GROUP_NAMES } from "../game/data.ts";
-import { AUDITION, begin, callNext, draft, dress, drop, FEM, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, pass, places, PLACES, rate, rated, rename, renew, side, SIZE, sign, START, type State, suggest, wait, week } from "../game/engine.ts";
+import { AUDITION, begin, callBack, callNext, canReopen, draft, dress, drop, FEM, FLOP, finish, fold, form, helpDance, hold, letter, LINE, MAX_TRAINEES, nextEra, openShow, pass, places, PLACES, rate, rated, rename, renew, reopen, side, SIZE, sign, START, type State, suggest, swapKind, wait, week } from "../game/engine.ts";
 
 /** A company with `n` trainees and plenty of money. */
 function company(n: number, seed = 7): State {
@@ -76,15 +76,16 @@ test("ready-made group names are all different", () => {
   expect(new Set(GROUP_NAMES).size).toBe(GROUP_NAMES.length);
 });
 
-test("an audition is all girls or all boys, aged 15 to 19", () => {
+test("an audition is all girls or all boys, aged 13 to 17, mostly 13 to 15", () => {
   for (const boys of [false, true]) for (let k = 0; k < 30; k++) {
     const s = begin("Test House", k * 13 + 1, boys);
     expect(s.audition).toHaveLength(LINE);
     for (const i of s.audition) {
       expect(i.man).toBe(boys);
-      expect(i.age).toBeGreaterThanOrEqual(15);
-      expect(i.age).toBeLessThanOrEqual(19);
+      expect(i.age).toBeGreaterThanOrEqual(13);
+      expect(i.age).toBeLessThanOrEqual(17);
     }
+    expect(s.audition.filter((i) => i.age > 15).length).toBeLessThan(LINE / 2);
   }
 });
 
@@ -234,4 +235,53 @@ test("your stars are averaged, and stars from the talk count", () => {
   rate(s, id, 4, 5);
   rate(s, id, 0, 2);
   expect(rated(s, id)).toBe(3.5);
+});
+
+test("a girl group can be changed to a boy group and back, for free and with nothing lost", () => {
+  const s = begin("Test House", 4);
+  const girls = s.audition.map((i) => i.id);
+  rate(s, girls[0]!, 0, 5);
+  callNext(s);
+  const cash = s.cash;
+  swapKind(s);
+  expect(s.audition).toHaveLength(LINE);
+  expect(s.audition.every((i) => i.man)).toBe(true);
+  const boys = s.audition.map((i) => i.id);
+  swapKind(s);
+  expect(s.audition.map((i) => i.id)).toEqual(girls);
+  expect(s.hall!.at).toBe(1);
+  expect(rated(s, girls[0]!)).toBe(5);
+  swapKind(s);
+  expect(s.audition.map((i) => i.id)).toEqual(boys);
+  expect(s.cash).toBe(cash);
+});
+
+test("you can go back to the person before, also after sending them home", () => {
+  const s = begin("Test House", 6);
+  const [a, b] = s.audition;
+  callNext(s);
+  callBack(s);
+  expect(s.audition[s.hall!.at]!.id).toBe(a!.id);
+  pass(s, a!.id);
+  expect(s.audition[s.hall!.at]!.id).toBe(b!.id);
+  callBack(s);
+  expect(s.audition[s.hall!.at]!.id).toBe(a!.id);
+  expect(s.audition).toHaveLength(LINE);
+});
+
+test("picks can be taken back until the survival show starts", () => {
+  const s = begin("Test House", 8);
+  while (s.hall!.step < 3) callNext(s);
+  const cash = s.cash;
+  finish(s, s.audition.slice(0, 6).map((i) => i.id));
+  expect(canReopen(s)).toBe(true);
+  expect(s.cash).toBeLessThan(cash);
+  const again = structuredClone(s);
+  reopen(again);
+  expect(again.cash).toBe(cash);
+  expect(again.trainees).toHaveLength(0);
+  expect(again.audition).toHaveLength(LINE);
+  openShow(s);
+  expect(s.show).toBeTruthy();
+  expect(canReopen(s)).toBe(false);
 });
