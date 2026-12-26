@@ -93,10 +93,15 @@ export function solve(b: Body, p: Pose, lift = 0): Skeleton {
     const bend = Math.min(180, Math.abs(fa - ua));
     const over = Math.max(0, ua - 80) / 70;
     const flat = (g: number, z: number): V3 => unit([Math.sin(g * RAD) * s * Math.sqrt(1 - z * z), -Math.cos(g * RAD) * Math.sqrt(1 - z * z), z]);
-    const crossed = fa < -60;
-    const onHip = fa < 0 && !crossed;
-    const zu = crossed ? 0.3 : onHip && !p.front ? -0.22 : 0.05 + Math.min(0.42, (bend / 180) * 0.45) * (1 - over * 0.6) + (p.front ? 0.12 : 0);
-    const zf = crossed ? 0.78 : p.front ? 0.62 - over * 0.3 : onHip ? 0.3 : 0.12 + Math.sin(Math.min(90, bend) * RAD) * 0.42 * (1 - over * 0.55);
+    // Hands on hips and crossed arms blend in and out, so an arm never snaps from one to the other
+    const ramp = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+    const crossed = ramp((-57 - fa) / 14);
+    const low = ramp(-fa / 18);
+    const f = Math.max(0, Math.min(1, p.front));
+    const mix = (v: number, w: number, k: number) => v + (w - v) * k;
+    const open = 0.05 + Math.min(0.42, (bend / 180) * 0.45) * (1 - over * 0.6);
+    const zu = mix(mix(mix(open, -0.22, low), open + 0.12, f), 0.3, crossed);
+    const zf = mix(mix(mix(0.12 + Math.sin(Math.min(90, bend) * RAD) * 0.42 * (1 - over * 0.55), 0.3, low), 0.62 - over * 0.3, f), 0.78, crossed);
     child(`${side}Shoulder`, "upperChest", Z(s * Math.min(0.42, Math.max(0, ua - 70) * 0.0055)));
     const torso = R.get("upperChest")!;
     const upper = app(torso, flat(ua, zu));
@@ -107,15 +112,19 @@ export function solve(b: Body, p: Pose, lift = 0): Skeleton {
     const fore = app(torso, flat(fa, zf));
     const r1 = mul(arc(app(r0, [s, 0, 0]), fore), r0);
     put(`${side}LowerArm`, r1, T.get(`${side}LowerArm`)!);
-    child(`${side}Hand`, `${side}LowerArm`, Z(-s * (onHip ? -0.5 : 0.1)));
-    for (const f of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
-      const base = f === "Thumb" ? 0.12 : 0.18 + ["Index", "Middle", "Ring", "Little"].indexOf(f) * 0.05;
-      const g = base + p.grip * (f === "Thumb" ? 0.35 : 1.15);
-      const turn = f === "Thumb" ? mul(Y(s * -g * 0.9), Z(-s * g * 0.6)) : Z(-s * g);
-      child(`${side}${f}Proximal`, `${side}Hand`, turn);
-      child(`${side}${f}Intermediate`, `${side}${f}Proximal`, turn);
-      child(`${side}${f}Distal`, `${side}${f}Intermediate`, f === "Thumb" ? turn : Z(-s * g * 0.7));
-    }
+    const [v, q] = side === "left" ? [p.rv, p.rq] : [p.lv, p.lq];
+    child(`${side}Hand`, `${side}LowerArm`, mul(X(v * 0.3 - q * 1.08), Z(-s * mix(0.1, -0.5, low * (1 - crossed)) * (1 - v) * (1 - q))));
+    // Fingers rest in a loose curl that deepens towards the little one, and the thumb lies along the hand.
+    // For a peace sign two fingers stand apart, and for half a heart they stay together and round over.
+    FINGERS.forEach((f, n) => {
+      const g = mix(mix(0.16 + n * 0.075 + p.grip * 1.05, n < 2 ? 0.05 : 1.5, v), 0.5, q);
+      child(`${side}${f}Proximal`, `${side}Hand`, mul(Y(s * mix(mix((n - 1.2) * 0.02 * (1 - p.grip), n ? 0.13 : -0.15, n < 2 ? v : 0), 0, q)), Z(-s * mix(g * 0.8, 0.75, q))));
+      child(`${side}${f}Intermediate`, `${side}${f}Proximal`, Z(-s * mix(g * 1.25, 0.62, q)));
+      child(`${side}${f}Distal`, `${side}${f}Intermediate`, Z(-s * mix(g * 0.7, 0.42, q)));
+    });
+    child(`${side}ThumbProximal`, `${side}Hand`, mul(Y(s * mix(0.42, 0.62, v)), Z(-s * mix(0.38, 0.9, v))));
+    child(`${side}ThumbIntermediate`, `${side}ThumbProximal`, Y(s * mix(0.14, 0.75, v)));
+    child(`${side}ThumbDistal`, `${side}ThumbIntermediate`, Y(s * mix(0.14 + p.grip * 0.4, 0.6, v)));
   }
   const m = new Float32Array(b.bones.length * 12);
   b.bones.forEach((n, i) => {
@@ -125,6 +134,8 @@ export function solve(b: Body, p: Pose, lift = 0): Skeleton {
   });
   return { m, head: R.get("head")!, at: T.get("head")!, chest: R.get("upperChest")!, chestAt: add(T.get("upperChest")!, app(R.get("upperChest")!, sub(J("head"), J("upperChest")))) };
 }
+
+const FINGERS = ["Index", "Middle", "Ring", "Little"];
 
 // ---------- hair ----------
 type Lock = [source: string, runs: string[], wave?: [size: number, tight: number], from?: number, stretch?: number];
@@ -270,7 +281,7 @@ export function ready(s: Stage3, sex: string) { pieces(s, sex); }
 export function draw(s: Stage3, w: number, h: number, list: Figure[], t: number) {
   const { gl } = s;
   const ink = list.length < 8;
-  list.forEach((f, i) => one(s, w, h, f, t, 0.9 - (i / Math.max(1, list.length)) * 1.8, 0.9 / Math.max(1, list.length), ink));
+  list.forEach((f, i) => one(s, w, h, f, t, 0.7 - (i / Math.max(1, list.length)) * 1.5, 0.6 / Math.max(1, list.length), ink));
   gl.disable(gl.BLEND);
 }
 function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, room: number, ink: boolean) {
@@ -355,11 +366,12 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const legs = { m: "trousers", tex: "trousers", topY: waist + (baggy ? 0.02 : 0.12) } as const;
   if (skirt) {
     const loose = top !== 2 && top !== 4 && top !== 6;
-    if (fit.bottom === 2) wear.push({ m: "pleats", tex: "pleats", c: c3, c2: c1, topY: loose ? waist - 0.012 : none, len: [waist + 0.02, 1.34], fat: 0.006, pat: fit.pat === 2 ? 2 : 0, trim: 0.012 });
+    if (fit.bottom === 2) wear.push({ m: "pleats", tex: "pleats", c: c3, c2: c1, topY: loose ? waist - 0.012 : none, len: [waist + 0.02, 1.72], fat: 0.006, pat: fit.pat === 2 ? 2 : 0, trim: 0.012 });
     else wear.push({ m: "dress", tex: "dress", c: c3, c2: c1, topY: loose ? waist - 0.012 : waist + 0.045, len: [waist, 1.36] });
   } else if (fit.bottom === 1) wear.push({ ...legs, c: denim, c2, bulk: [0.034, 0.78], fat: 0.003 });
   else if (fit.bottom === 4) wear.push({ ...legs, c: c3, c2, bulk: [0.026, 0.84], fat: 0.004 });
   else if (fit.bottom === 5) wear.push({ ...legs, c: c3, c2, c3: "#ffffff", bulk: [0.014, 0.8], stripe: girl ? 0.118 : 0.135 });
+  else if (fit.bottom === 6) wear.push({ ...legs, c: c3, c2, topY: waist - (top === 0 || top === 3 || top === 7 ? 0.05 : 0.01), hem: kneeY + 0.045, bulk: [0.03, 0.9], fat: 0.005, trim: 0.012 });
   else wear.push({ ...legs, c: fit.bottom === 0 ? c3 : dark(c3, 0.1), c2, bulk: [0.004, 0.8], fat: 0.001 });
   // Shoes
   const sneaker = fit.shoes === 0;
@@ -398,15 +410,16 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
     s.draw(b, "skin", null, "skin");
   };
   const line = ink ? Math.min(0.0032, 1.05 / px) : 0;
-  const bare = skirt ? (fit.bottom === 3 ? kneeY + 0.02 : kneeY + 0.17) : footY + 0.05;
-  const sockY = skirt ? (boot ? footY + 0.1 : [footY + 0.08, kneeY - 0.06, footY + 0.2][id % 3]!) : footY + 0.06;
+  const shorts = fit.bottom === 6;
+  const bare = skirt || shorts ? (fit.bottom === 3 ? kneeY + 0.02 : kneeY + (shorts ? 0.14 : 0.08)) : footY + 0.05;
+  const sockY = skirt || shorts ? (boot ? footY + 0.1 : [footY + 0.08, kneeY - 0.06, footY + 0.2][id % 3]!) : footY + 0.06;
   const sockC = luma(shoeC) > 0.5 || id % 2 ? "#ffffff" : "#4b4358";
   const cover = Math.min(sleeve, long && fit.coat ? wrist - 0.01 : 9) - 0.03;
   s.set("bulk", 0, 0);
   s.set("len", 9, 1);
   const layers = (l: number) => {
     skin(l, sockY, sockC, 0, [-1, bare], cover);
-    if (boot && skirt) skin(l, 2, shoeC, 0.011, [footY - 0.05, fit.shoes === 3 ? kneeY - 0.05 : footY + 0.13], none);
+    if (boot && (skirt || shorts)) skin(l, 2, shoeC, 0.011, [footY - 0.05, fit.shoes === 3 ? kneeY - 0.05 : footY + 0.13], none);
     for (const q of wear) cloth(q, l);
   };
   layers(0);

@@ -3,7 +3,7 @@ import { backdrop, type Cover, type Logo, logo, robot, type Stick, stick } from 
 import { type Mood, type Pose, REST } from "./look.ts";
 import { alpha, type C2, heart, light, lin, mix, puff, sheet } from "./kit.ts";
 import type { Figure, Person } from "./people.ts";
-import { dance, idle, MOVES, slots } from "./pose.ts";
+import { dance, idle, MOVES, slots, posed } from "./pose.ts";
 
 export type Dancer = Person;
 export type Show = {
@@ -43,7 +43,7 @@ export function lineup(x: C2, cast: Dancer[], w: number, h: number, dpr: number,
       const [px, py] = [w / 2 + p[0] * s * wide, base - p[1] * s * 0.62];
       puff(x, px, py, 74 * z, 14 * z, "#3a1c4a", 0.42);
       const blink = (t * 0.9 + i * 1.37) % 4 < 0.12;
-      return { d, x: px, y: py, s: METRE * z, pose: idle(t, d.id % 5), mood: blink && t ? "blink" : mood, still: !t };
+      return { d, x: px, y: py, s: METRE * z, pose: cast.length > 1 && mood !== "sad" && mood !== "sing" ? posed(d.id, i + cast[0]!.id, t) : idle(t, d.id % 5), mood: blink && t ? "blink" : mood, still: !t };
     });
   if (castReady()) people(x, w, h, dpr, list, t);
   else waiting(x, w, h);

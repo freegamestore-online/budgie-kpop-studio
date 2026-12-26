@@ -112,8 +112,9 @@ export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { n
   }
   if (o.now) {
     const u = ease(Math.max(0, Math.min(1, (o.walk - (o.gone ? 0.2 : 0)) / (o.gone ? 0.8 : 1))));
-    if (u < 0.985) add(o.now, w * (0.09 + u * 0.41), h * (0.63 + u * 0.335), 0.42 + u * 0.58, walk(t, 42 * (1 - u * u)), "smile");
-    else add(o.now, w * 0.5, h * 0.965, 1, o.pose ?? idle(t, o.now.id % 5), blink && (o.mood ?? "smile") === "smile" ? "blink" : (o.mood ?? "smile"));
+    const [px, py, z] = [w * (0.09 + u * 0.41), h * (0.63 + u * 0.335), 0.42 + u * 0.58];
+    if (u < 0.97) add(o.now, px, py, z, walk(t, 42 * (1 - u * u)), "smile");
+    else add(o.now, px, py, z, o.pose ?? idle(t, o.now.id % 5), blink && (o.mood ?? "smile") === "smile" ? "blink" : (o.mood ?? "smile"));
   }
   if (castReady()) people(x, w, h, dpr, list, t);
   else if (o.now) waiting(x, w, h);

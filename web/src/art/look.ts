@@ -6,15 +6,14 @@ export type Mood = "calm" | "smile" | "sing" | "talk" | "wink" | "blink" | "joy"
 export type Fit = {
   hair: number; hairC: string; tipC: string; lip: string; shadow: string; gem: number; top: number; coat: number; bottom: number; shoes: number; acc: number; c1: string; c2: string; c3: string; pat: number;
 };
-/** Five fair tones, from cool and pale to warm. */
-export const SKINS = ["#fef0e8", "#fde7dc", "#fce5d4", "#fbe1cc", "#fadec7"];
+export const SKINS = ["#fdeadd", "#fbe0cf", "#f6d2bb", "#e9b896", "#d39c78"];
 export const HAIRS = [
   "Long and straight", "Full fringe", "Loose waves", "Half-up ponytail", "Twin tails", "Airy fringe", "Princess cut", "Space buns",
   "Comma fringe", "Soft two block", "Middle part", "Wolf cut", "Swept back", "Soft perm", "Pixie", "Side braids",
 ];
 export const TOPS = ["Tee", "Shirt and bow", "Turtleneck", "Hoodie", "Frilled blouse", "Knit vest", "Sequin top", "Team jersey"];
 export const COATS = ["No jacket", "Blazer", "Varsity jacket", "Biker jacket", "Long coat", "Denim jacket", "Parade jacket"];
-export const BOTTOMS = ["Slim trousers", "Wide jeans", "Pleated skirt", "Long skirt", "Cargo trousers", "Track trousers"];
+export const BOTTOMS = ["Slim trousers", "Wide jeans", "Pleated skirt", "Long skirt", "Cargo trousers", "Track trousers", "Shorts"];
 export const SHOES = ["Sneakers", "Chunky boots", "Loafers", "Tall boots", "Platforms"];
 export const ACCS = ["None", "Beret", "Cap", "Headphones", "Glasses", "Hair bow", "Headset mic", "Earrings", "Bucket hat", "Tiara"];
 export const PATS = ["Plain", "Stripes", "Checks", "Dots", "Stars", "Hearts", "Sparkle", "Fade", "Brush strokes"];
@@ -27,5 +26,7 @@ export type Pose = {
   x: number; y: number; lean: number; nod: number; la: number; lf: number; ra: number; rf: number; lx: number; ly: number; rx: number; ry: number; turn: number; front: number;
   /** Steps forward and back, body turned, chest turned, hips tipped, bowing, where the head looks, and how closed the hands are. */
   lz: number; rz: number; yaw: number; twist: number; hip: number; bow: number; look: number; tip: number; grip: number;
+  /** Hands, by the viewer's left and right: a peace sign, and half a heart held against the cheek. From 0 to 1. */
+  lv: number; rv: number; lq: number; rq: number;
 };
-export const REST: Pose = { x: 0, y: 0, lean: 0, nod: 0, la: 12, lf: 6, ra: 12, rf: 6, lx: -24, ly: 0, rx: 24, ry: 0, turn: 0, front: 0, lz: 0, rz: 0, yaw: 0, twist: 0, hip: 0, bow: 0, look: 0, tip: 0, grip: 0.25 };
+export const REST: Pose = { x: 0, y: 0, lean: 0, nod: 0, la: 12, lf: 6, ra: 12, rf: 6, lx: -24, ly: 0, rx: 24, ry: 0, turn: 0, front: 0, lz: 0, rz: 0, yaw: 0, twist: 0, hip: 0, bow: 0, look: 0, tip: 0, grip: 0.25, lv: 0, rv: 0, lq: 0, rq: 0 };

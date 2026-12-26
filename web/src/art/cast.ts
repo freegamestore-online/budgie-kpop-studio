@@ -1,4 +1,5 @@
 // Loads the 3D cast in the browser and paints people into the game's flat pictures.
+import { flow } from "./flow.ts";
 import { rgb, sheet, type C2 } from "./kit.ts";
 import { type Figure, draw, ready } from "./people.ts";
 import { Stage3 } from "./gl.ts";
@@ -99,7 +100,7 @@ export function people(x: C2, w: number, h: number, dpr: number, list: Figure[],
   gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  draw(stage, w, h, list, t);
+  draw(stage, w, h, live || !list[0]!.still ? list.map((f) => ({ ...f, pose: flow(f.d.id, f.pose, began) })) : list, t);
   soft?.show(to);
   if (live) {
     const end = performance.now();
