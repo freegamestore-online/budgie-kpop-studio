@@ -381,7 +381,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const denim = "#6f8fc4";
   const inner = wear.length;
   const throat = J("neck")[1];
-  const boxy = { m: "hoodie", runs: ["cloth"], fat: 0.012, topY: throat + 0.03 };
+  const boxy = { m: "hoodie", runs: ["cloth"], fat: 0.012, topY: throat - (girl ? 0.004 : 0.012) };
   if (fit.coat === 2) wear.push({ ...boxy, tex: "hoodie", c: c2, c2: light(c1, 0.85), open: 0.055, cuff: J("leftUpperArm")[0] + 0.03, trim: 0.03 });
   else if (fit.coat === 5) wear.push({ ...boxy, tex: "tee", c: denim, c2: "#f3dfb4", hem: waist - 0.02, open: 0.06, trim: 0.004 });
   else if (fit.coat && !girl) {
@@ -456,7 +456,7 @@ function one(s: Stage3, w: number, h: number, f: Figure, t: number, z: number, r
   const layers = (l: number) => {
     skin(l, sockY, sockC, 0, [-1, bare], cover);
     if (boot && (skirt || shorts)) skin(l, 2, shoeC, 0.011, [footY - 0.05, fit.shoes === 3 ? kneeY - 0.05 : footY + 0.13], none);
-    if (!girl && (top === 0 || top === 2 || top === 6 || top === 7)) skin(l, throat - (top === 2 ? -0.03 : 0.004), top === 7 ? c2 : c1, 0.0045, [throat - 0.052, 9], 0, 0.078);
+    if (!girl && (top === 0 || top === 2 || top === 6 || top === 7)) skin(l, throat - (top === 2 ? -0.03 : 0.004), top === 7 ? c2 : c1, 0.0045, [throat - 0.052, 9], 0, 0.128);
     for (const q of wear) cloth(q, l);
   };
   layers(0);
