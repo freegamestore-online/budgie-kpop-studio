@@ -1,11 +1,12 @@
 // What you and a trainee can say to each other. Every answer here was written ahead of time and is
 // picked by topic. Nothing you type leaves the device.
 import { HOMES } from "./data.ts";
+import { story } from "./past.ts";
 
 export type Talker = { id: number; n: string; age: number; from: string; trait: number; s: readonly number[] };
 export type Topic =
   | "from" | "why" | "training" | "best" | "weak" | "practise" | "team" | "mistake" | "goal" | "lead" | "advice" | "songs"
-  | "hello" | "name" | "age" | "nervous" | "praise" | "work" | "sing" | "dance" | "rap" | "stage" | "ready" | "family" | "bye" | "thanks" | "group" | "language" | "coach" | "time";
+  | "hello" | "name" | "age" | "nervous" | "praise" | "work" | "sing" | "dance" | "rap" | "stage" | "ready" | "family" | "bye" | "thanks" | "group" | "language" | "coach" | "time" | "fave" | "listen" | "concept";
 /** Questions a producer would ask. The first word is for the button, the second is what you say. */
 export const ASK: { q: string; say: string; t: Topic }[] = [
   { q: "Where from?", say: "Where are you from?", t: "from" },
@@ -20,11 +21,13 @@ export const ASK: { q: string; say: string; t: Topic }[] = [
   { q: "Leader?", say: "Could you lead a group?", t: "lead" },
   { q: "Advice?", say: "How do you take advice from a coach?", t: "advice" },
   { q: "Songs?", say: "What kind of songs suit you?", t: "songs" },
+  { q: "Top group?", say: "Who is your favourite K-pop group?", t: "fave" },
+  { q: "Playlist?", say: "What music do you listen to?", t: "listen" },
+  { q: "Concept?", say: "What concept suits you?", t: "concept" },
 ];
 
 const SAY: Partial<Record<Topic, string[]>> = {
   why: ["I saw a concert when I was seven, and I've been singing ever since.", "Music got me through hard weeks. I want to do that for someone else.", "On stage I'm not shy any more. I want to feel that every day.", "I want to work hard at one thing with people who love it too.", "I made up a dance for my school and everyone joined in. That was it for me."],
-  training: ["Two years of singing lessons, every Saturday.", "I learned from videos in my room for a year.", "Four years at a dance school. I still stretch every morning.", "I sang in a choir, so I like harmonies.", "Only six months, but I practise every single day.", "I play the piano, and I started dancing last spring."],
   practise: ["I film myself, watch it back and fix one thing at a time.", "Slowly first. Then I speed it up until it feels easy.", "I sing scales for twenty minutes before anything else.", "I count out loud until my feet know the steps.", "With a friend. We swap notes after every run."],
   mistake: ["I keep going. If I smile, most people never notice.", "I breathe, find the beat and join back in.", "I finish the song first, then I work out what went wrong.", "I look at a teammate, and we get back in step together."],
   goal: ["To hear a whole hall sing one of our songs.", "To make my family proud on a big stage.", "To stand in a circle with my group and say we did it.", "To write a song people hum on the bus.", "To perform in my home town one day."],
@@ -42,7 +45,7 @@ const SAY: Partial<Record<Topic, string[]>> = {
   language: ["I'm still learning, but I study new words every night.", "I can sing in two languages. I'm working on a third."],
   coach: ["I'd like a coach who pushes me.", "A good vocal coach would help me most right now."],
   time: ["Before school and after school, and longer at the weekend.", "About three hours a day, and I always keep one day to rest."],
-  lost: ["I'm not sure I understood that. Could you ask me about singing, dancing or teamwork?", "Sorry, I didn't catch that. I'm happy to talk about my training.", "Hmm, can we talk about the audition? I'd love to tell you how I practise.", "I don't know how to answer that one. Would you like to hear me sing again?"],
+  lost: ["I'm not sure I understood that. Could you ask me about K-pop, music or my training?", "Sorry, I didn't catch that. We could talk about songs or dancing!", "Hmm, I don't know what to say to that. Ask me about my favourite group!", "I don't know how to answer that one. Would you like to hear me sing instead?"],
 } as Partial<Record<Topic, string[]>> & { lost: string[] };
 const TEAM = ["I tell jokes when everyone is tired.", "I stay until every step is right.", "Show me once and I can copy it, so I help the others catch up.", "I get everyone excited before we go on.", "I'm quiet at first. Give me a week!", "When friends argue, I help them talk.", "I'm always writing little melodies for us.", "I like making sure we look like one team."];
 const LEAD = ["Yes, if I can make people laugh first.", "I think so. I notice small mistakes early.", "I'd like to try. I learn fast.", "On stage, yes. Off stage I'm still learning.", "Maybe later. I'd rather listen first.", "Yes. I'm good at hearing both sides.", "I could lead the music, for sure.", "I'd rather help the leader than be one."];
@@ -59,6 +62,7 @@ export function answer(i: Talker, t: Topic | "lost", turn = 0): string {
   switch (t) {
     case "lost": return LOST[(i.id + turn) % LOST.length]!;
     case "from": return far ? `I was born in Seoul, but I grew up in ${far}.` : `I'm from ${at(HOMES[i.from] ?? HOMES.Korea!)}.`;
+    case "training": return story(i, turn);
     case "name": return `I'm ${i.n}. Nice to meet you!`;
     case "age": return `I'm ${i.age}.`;
     case "team": return TEAM[i.trait] ?? TEAM[0]!;
@@ -90,7 +94,7 @@ const SIDE: Rule[] = [
   [/\bkis+\b|\bkiss|\bhug(s|ging)?\b|\bcuddl|\bsnuggl|\bmake ?out\b|\bhold(ing)? (your |my )?hands?\b|\btouch|\blick\b|\bsmooch|\bseduc|\bturn(s|ed|ing)? me on\b|\bintimate|\bwink(y|ing)?\b/, "flirt"],
   [/\b(babe|baby|babygirl|babyboy|bby|bae|honey|hun|hunny|sweetie|sweety|sweetheart|cutie|qt|darling|sugar ?daddy|daddy|mommy|sexi|senpai|oppa|hottie|hotty|dream ?girl|dream ?boy)\b/, "flirt"],
   [/\bdo (u|you) (like|love|want|fancy) (me|older|men|man|women|guys|girls|boys)\b|\bwhat.?s your type\b|\b(your|my) type\b|\bideal type\b|\bi.?m older\b|\bhow old is too\b|\bmature for your age\b|\blegal\b|\bage gap\b/, "flirt"],
-  [/\bfall(ing|en)? for (you|u)\b|\bin love\b|\bnetflix\b|\b(dream(ed|t|ing)?|think(ing)?) (about|of) (you|u)\b|\b(ur|you.?re|youre|you are|u are|ur a) (so |just |really |absolutely |simply )?(perfect|amazing|special|incredible|sweet|adorable|lovely|a snack|an angel|a doll|mine|everything|delicious|yummy)\b|\bi.?m \d\d\b|\b(nice|good|kind|sweet) to me\b|\bfor me only\b|\b(only|just) for me\b|\bsee you (after|later|again|smile)\b|\bmore than (your|a|my) (producer|friend|trainee)|\b(we|us).{0,12}\bgood together\b|\bmake my heart\b|\bthe way you move\b|\blonely\b|\bcloser to me\b|\bcome closer\b|\btake care of you\b|\bnext to (you|me)\b|\bturn around\b|\bfollow you\b|\bfavou?rite (girl|boy)\b|\b(good|bad) (girl|boy)s?\b/, "flirt"],
+  [/\bfall(ing|en)? for (you|u)\b|\bin love\b|\bnetflix\b|\b(dream(ed|t|ing)?|think(ing)?) (about|of) (you|u)\b|\b(ur|you.?re|youre|you are|u are|ur a) (so |just |really |absolutely |simply )?(perfect|amazing|special|incredible|sweet|adorable|lovely|a snack|an angel|a doll|mine|everything|delicious|yummy)\b|\bi.?m \d\d\b|\b(nice|good|kind|sweet) to me\b|\bfor me only\b|\b(only|just) for me\b|\bsee you (after|later|again|smile)\b|\bmore than (your|a|my) (producer|friend|trainee)|\b(we|us).{0,12}\bgood together\b|\bmake my heart\b|\bthe way you move\b|\blonely\b|\bcloser to me\b|\bcome closer\b|\btake care of you\b|\bnext to (you|me)\b|\bturn around\b|\bfollow you\b|\bfavou?rite (girl|boy)\b(?! ?(group|band|idol group)s?\b)|\b(good|bad) (girl|boy)s?\b/, "flirt"],
   // Looks and body
   [/\b(ur|you|your|u|youre|you.?re|she|he|they|so|very|really|how|too|such|look|looking|looks|lookin)( are| is| look| so| very| really| a| too| kinda| super)* (hot|cute|pretty|beautiful|gorgeous|handsome|attractive|stunning|adorable|lovely|fine|good ?looking|sexc?y|fat|skinny|thin|slim|chubby|short|tall|heavy|big|small|tiny|petite)\b/, "looks"],
   [/\b(hot|cute|pretty|beautiful|gorgeous|handsome|attractive|perfect|nice|sexy|amazing|lovely|great|good) (girl|boy|face|eyes|lips|smile|legs|body|figure|skin|hair|butt|looks|looking|woman|man|feet|arms|one|thing)\b|\bgood ?looking\b|\bhottest\b|\bprettiest\b|\bcutest\b|\bgorgeous\b|\bhandsome\b|\battractive\b/, "looks"],
