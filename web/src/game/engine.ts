@@ -7,4 +7,5 @@ export * from "./show.ts";
 export * from "./week.ts";
 export * from "./brands.ts";
 export * from "./deals.ts";
+export { APP, caption, type Clip, clipsWeek, feed, fresh, KINDS, place as chartPlace, post, posted, POSTS, songs, trending } from "./clips.ts";
 export * from "./renew.ts";
