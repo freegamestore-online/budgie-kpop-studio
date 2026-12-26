@@ -3,7 +3,7 @@ import { logo } from "../art/goods.ts";
 import { lineup } from "../art/stage.ts";
 import { wake } from "../audio/synth.ts";
 import { GENRES, PLANS, ROOMS, STATS, TRAITS } from "../game/data.ts";
-import { big, BRANDS, build, calls, canForm, line, type Digest, FLOP, front, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, TV, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
+import { big, BRANDS, build, calls, canForm, line, type Digest, FLOP, front, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, trending, TV, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
 import { Age, Art, Bar, Btn, cast, Face, room, Screen, StageName, useGame, type View } from "./kit.tsx";
 import { birthday } from "../game/time.ts";
 import { Watch } from "./Turn.tsx";
@@ -177,6 +177,7 @@ export function Groups() {
 
 export function Charts() {
   const { s } = useGame();
+  const hot = new Set(trending(s).filter((r) => r.mine).map((r) => r.t));
   return (
     <Screen title="Song chart" sub={`${GENRES[s.trend]!.n} is in fashion`}>
       <ol className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-5">
@@ -184,6 +185,7 @@ export function Charts() {
           <li key={`${r.t}${r.by}`} className={`flex min-h-0 items-center gap-3 rounded-2xl px-3 ${r.mine ? "bg-btn text-btnink" : "bg-panel"}`}>
             <span className="w-5 text-right font-display text-lg font-bold">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-sm"><b>{r.t}</b> {r.by}</span>
+            {hot.has(r.t) ? <span className="shrink-0 rounded-full bg-accent px-2 text-xs font-bold text-white">Trending</span> : null}
           </li>
         ))}
       </ol>
@@ -212,7 +214,7 @@ export function Goals() {
   const { s, back } = useGame();
   return (
     <Screen title="Goals" sub="Each one pays the company once" onBack={back}>
-      <ul className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-7">
+      <ul className="grid min-h-0 flex-1 auto-rows-fr gap-1 side:grid-flow-col side:grid-cols-2 side:grid-rows-8">
         {GOALS.map((g, i) => (
           <li key={g.t} className="flex min-h-0 items-center gap-2 rounded-lg bg-panel px-3 text-sm leading-tight">
             <span className={`grid size-5 shrink-0 place-items-center rounded-full text-xs ${s.goals.includes(i) ? "bg-btn text-btnink" : "border border-line"}`}>{s.goals.includes(i) ? "✓" : ""}</span>
