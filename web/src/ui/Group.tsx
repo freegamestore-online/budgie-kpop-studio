@@ -2,8 +2,8 @@ import { useState } from "react";
 import { light } from "../art/kit.ts";
 import { logo } from "../art/goods.ts";
 import { lineup, portrait } from "../art/stage.ts";
-import { CONCEPTS, GENRES, PLANS, STATS } from "../game/data.ts";
-import { balance, big, calls, chem, crew, danceScore, front, goodsWeek, invest, isOut, known, nextEra, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
+import { CONCEPTS, PLANS, STATS } from "../game/data.ts";
+import { balance, big, calls, chem, crew, danceScore, front, goodsWeek, invest, isOut, known, releaseCost, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Pick, room, Screen, StageName, step, useGame, useGroup } from "./kit.tsx";
 import { mark3, Row, useEra } from "./Make.tsx";
 
@@ -28,7 +28,7 @@ export function Hub({ id }: { id: number }) {
       title={g.name}
       sub={`${big(g.fans)} ${g.fandom}, ${won(g.purse)}`}
       onBack={back}
-      right={<span className="rounded-lg bg-panel px-2 py-1 text-xs font-bold">{c.n} era</span>}
+      right={<Btn kind="line" onClick={() => go({ k: "era", id })} label={`${c.n} era: change the concept`}>{c.n} era</Btn>}
       art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); logo(x, g.logo, g.name, w / 2, h * 0.14, w * 0.6, h * 0.2, "#ffffff"); lineup(x, cast(front(m, g.leader), e.fits), w, h, dpr, t, e.form, "smile", 0.96, h * 0.25); }} />}
     >
       <div className="grid grid-cols-4 gap-1">
@@ -42,7 +42,8 @@ export function Hub({ id }: { id: number }) {
         {tile("Fans", g.promise ? `Album week ${g.promise.week}` : `Love ${Math.round(g.love)}`, "fans")}
         {tile("Members", `Balance ${balance(s, m).total}`, "members")}
         {tile("Money", won(g.purse), "money")}
-        {isOut(g) ? <Btn onClick={() => go({ k: "work", id })} className="col-span-4">Brands, ads and TV shows{calls(g) ? <span className="rounded-full bg-accent px-2 text-xs text-white">{calls(g)} new</span> : null}</Btn> : null}
+        <Btn onClick={() => go({ k: out ? "era" : "stylist", id })} className={isOut(g) ? "col-span-2 px-1! text-xs!" : "col-span-4"}>{out ? "Concept area" : "Concept and stylist"}</Btn>
+        {isOut(g) ? <Btn onClick={() => go({ k: "work", id })} className="col-span-2 px-1! text-xs!">Brands, ads and TV{calls(g) ? <span className="rounded-full bg-accent px-2 text-xs text-white">{calls(g)}</span> : null}</Btn> : null}
       </div>
       <Pick label="Plan for this week" value={`${plan.n}, ${won(plan.cost)}`} note={g.plan === 5 && g.fans < 20000 ? "Too few fans for a concert yet" : plan.d} onStep={(k) => act((d) => { const x = d.groups.find((q) => q.id === id)!; x.plan = step(x.plan, k, PLANS.length); })} />
       {out ? (
@@ -53,7 +54,7 @@ export function Hub({ id }: { id: number }) {
 }
 
 export function Members({ id }: { id: number }) {
-  const { g, m, s, act, back } = useEra(id);
+  const { g, m, s, act, back, go } = useEra(id);
   const [at, setAt] = useState(0);
   if (!g) return null;
   const i = m.find((x) => x.id === at) ?? m[0]!;
@@ -69,6 +70,7 @@ export function Members({ id }: { id: number }) {
     >
       <Row m={m} fits={g.era.fits} value={i.id} onPick={setAt} />
       <StageName i={i} />
+      <Btn onClick={() => go({ k: "style", id, who: i.id })}>Hair colour, makeup and clothes</Btn>
       <div className="rounded-2xl bg-panel p-2">{STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}</div>
       <p className="px-1 text-xs leading-tight">
         {pals[0] ? <>Closest to <b>{pals[0].o.n}</b>. </> : null}
@@ -95,20 +97,6 @@ export function Money({ id }: { id: number }) {
         <Btn kind="main" off={s.cash < 10} onClick={() => give(10)}>Invest ₩10M</Btn>
       </div>
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 text-xs text-muted">{g.log.map((l, i) => <li key={i}>{l}</li>)}</ul>
-    </Screen>
-  );
-}
-
-export function EraPick({ id }: { id: number }) {
-  const { g, act, m, s, back, go } = useEra(id);
-  const [c, setC] = useState(() => (g ? step(g.era.concept, 1, CONCEPTS.length) : 0));
-  if (!g) return null;
-  const k = CONCEPTS[c]!;
-  return (
-    <Screen title="A new era" sub={`Era ${g.past.length + 2} for ${g.name}`} onBack={back} art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, k.cols[0]![0], k.cols[0]![2]); lineup(x, cast(front(m, g.leader), g.era.fits), w, h, dpr, t, g.era.form, "smile", 0.96); }} />}>
-      <Pick label="Concept" value={k.n} note={k.d} onStep={(d) => setC(step(c, d, CONCEPTS.length))} />
-      <p className="px-1 text-xs text-muted">Suits {k.genres.map((q) => GENRES[q]!.n).join(", ")}. {k.genres.includes(s.trend) ? "One of them is in fashion now." : ""} You get a new song, dance and looks to shape.</p>
-      <Btn kind="main" onClick={() => { act((d) => nextEra(d, d.groups.find((q) => q.id === id)!, c)); back(); go({ k: "style", id }); }}>Begin the {k.n} era</Btn>
     </Screen>
   );
 }

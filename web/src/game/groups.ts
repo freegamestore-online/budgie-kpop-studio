@@ -186,6 +186,7 @@ export function letter(s: State, g: Group, text: string, weeks: number) {
 export const letterText = (g: Group, m: Idol[], k: number, weeks: number) =>
   LETTERS[k]!.text.replace("{fandom}", g.fandom).replace("{when}", weeks === 1 ? "1 week" : `${weeks} weeks`).replace("{member}", m[k % m.length]?.n ?? "someone");
 
+
 /** Let the house team tidy a song, a dance or the outfits. Solid work, but not as good as yours can be. */
 export function helpSong(s: State, g: Group) {
   const m = crew(s, g.members);
@@ -203,6 +204,12 @@ export function helpDance(s: State, g: Group) {
   const [fit, rest] = [true, false].map((yes) => shuffle(s, MOVES.flatMap((v, i) => (want.includes(v.feel) === yes ? [i] : []))));
   g.era.moves = [...fit!, ...rest!].slice(0, 4);
   g.era.form = g.members.length < 4 ? 1 : 0;
+}
+/** Give an era that is still being made another concept. The song and the dance stay, and count for the new one. */
+export function reconcept(g: Group, concept: number) {
+  if (g.era.result || !CONCEPTS[concept]) return false;
+  g.era.concept = concept;
+  return true;
 }
 export function helpStyle(s: State, g: Group) {
   const cols = pick(s, CONCEPTS[g.era.concept]!.cols);
