@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { type Cover, COVER_ART, COVERS, backdrop, inkOn, logo, mark, robot, type Stick, stick, STICKS } from "../art/goods.ts";
+import { type Cover, COVER_ART, COVERS, backdrop, inkOn, logo, mark, type Stick, stick, STICKS } from "../art/goods.ts";
+import { crowd } from "../art/crowd.ts";
 import { PATS } from "../art/look.ts";
 import { type C2, dark, light, lin, puff } from "../art/kit.ts";
 import { lineup, portrait, type Show as Stage } from "../art/stage.ts";
@@ -231,7 +232,7 @@ export function GoodsRoom({ id }: { id: number }) {
             if (tab === 1) {
               x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#8f78d6"], [1, "#e7a3d0"]]);
               x.fillRect(0, 0, w, h);
-              for (let i = 0; i < 4; i++) robot(x, w * [0.1, 0.27, 0.73, 0.9][i]!, h - r * 0.12, r * 0.2, light(g.c1, 0.3), i, t);
+              crowd(x, w, h, dpr, t, t * 1.6, { size: Math.min(w * 0.3, h * 0.42), full: 1, loud: 0.4, rows: 1, light: st, logo: g.logo, drop: 0.42 });
               x.save();
               x.translate(w / 2, h * 0.46);
               x.rotate(Math.sin(t * 1.6) * 0.12);
@@ -316,7 +317,7 @@ export function Fans({ id }: { id: number }) {
   if (!g) return null;
   const last = g.letters[0];
   if (read && last) return (
-    <Screen title={`${g.fandom} write back`} sub="Robot fans, all of them" onBack={() => setRead(false)} art={<Art live label="Robot fans" draw={(x, w, h, _d, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); const r = Math.min(w / 11, h / 5); for (let i = 0; i < 5; i++) { stick(x, g.stick, w * (0.14 + i * 0.18) + r * 1.1, h * 0.62 - r * 1.6, r * 0.5, 0.8, g.logo); robot(x, w * (0.14 + i * 0.18), h * 0.72, r, i % 2 ? g.c1 : g.c2, i, t); } }} />}>
+    <Screen title={`${g.fandom} write back`} sub="Straight from the front row" onBack={() => setRead(false)} art={<Art live label="Your fans" draw={(x, w, h, dpr, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); crowd(x, w, h, dpr, t, t * 1.3, { size: Math.min(w * 0.42, h * 0.62), full: 1, loud: 0.3, rows: 1, light: g.stick, logo: g.logo, facing: true, drop: 0.95 }); }} />}>
       <p className="line-clamp-3 rounded-2xl border border-line p-2 text-sm">{last.text}</p>
       <ul className="space-y-1">{last.replies.map((r, i) => <li key={i} className="rounded-2xl rounded-bl-none bg-tint px-3 py-1.5 text-sm">{r}</li>)}</ul>
       <Btn kind="main" onClick={() => setRead(false)}>Done</Btn>
@@ -324,7 +325,7 @@ export function Fans({ id }: { id: number }) {
   );
   const promise = g.promise ? `You promised an album in week ${g.promise.week}. It is week ${s.week}.` : g.letters[0]?.kept ? "You kept your last promise." : "";
   return (
-    <Screen title={`Letter to ${g.fandom}`} sub={`${big(g.fans)} robot fans, love ${Math.round(g.love)}`} onBack={back} right={last ? <Btn kind="line" onClick={() => setRead(true)}>Replies</Btn> : null}>
+    <Screen title={`Letter to ${g.fandom}`} sub={`${big(g.fans)} fans, love ${Math.round(g.love)}`} onBack={back} right={last ? <Btn kind="line" onClick={() => setRead(true)}>Replies</Btn> : null}>
       <Tabs list={LETTERS.map((l) => l.n)} value={kind} onPick={setKind} />
       {date ? <Pick label="Album comes out" value={`In ${weeks} ${weeks === 1 ? "week" : "weeks"}, week ${s.week + weeks}`} onStep={(k) => setWeeks(Math.max(1, Math.min(6, weeks + k)))} note="Release it that week to keep the promise" /> : null}
       {promise ? <p className="rounded-2xl bg-panel p-2 text-sm font-bold">{promise}</p> : null}
