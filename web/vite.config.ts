@@ -22,8 +22,8 @@ export default defineConfig({
         runtimeCaching: [fonts("fonts\\.googleapis\\.com", "google-fonts"), fonts("fonts\\.gstatic\\.com", "gstatic-fonts")],
       },
       manifest: {
-        name: "Budgie K-pop Studio",
-        short_name: "K-pop Studio",
+        name: "K-pop-World",
+        short_name: "K-pop-World",
         description: "Run your own K-pop company and make your groups stars.",
         start_url: "/",
         display: "standalone",

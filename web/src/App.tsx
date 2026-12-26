@@ -39,7 +39,7 @@ export default function App() {
     <GameShell
       topbar={
         <GameTopbar
-          title="Budgie K-pop Studio"
+          title="K-pop-World"
           stats={s ? [{ label: "Money", value: won(s.cash), accent: true }, { label: "Fans", value: big(best) }] : []}
           onRestart={() => setAsking(true)}
           rules={
