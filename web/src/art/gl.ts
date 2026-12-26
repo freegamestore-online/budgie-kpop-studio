@@ -47,7 +47,7 @@ float h2(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
 void main(){
  float ax=abs(R.x);
  // X: sleeve end, hem, top edge, front opening. Y: hair and hem tones, second sleeve colour
- if(K>=1.&&K<3.){ if(ax>X.x||R.y<X.y||R.y>X.z+(X.z>1.05?.3*step(.125,ax):0.)) discard; if(X.w>0.&&R.z>0.&&ax<X.w*(.35+.65*smoothstep(X.z-.02,X.z-.25,R.y))+Y.w*max(0.,.95-R.y)) discard;
+ if(K>=1.&&K<3.){ if(ax>X.x||R.y<X.y||R.y>X.z+(X.z>1.05?.3*step(X.z>1.36?.142:.124,ax):0.)) discard; if(X.w>0.&&R.z>0.&&ax<X.w*(.35+.65*smoothstep(X.z-.02,X.z-.25,R.y))+Y.w*max(0.,.95-R.y)) discard;
   // O: a jacket is worn on top, so only what shows through its front is drawn
   if(O.w>0.5&&ax>.13&&R.y<O.z+.07&&R.y>O.y) discard;
   if(O.w>0.5&&R.y<O.z&&R.y>O.y&&!(R.z>0.&&ax<O.x*(.35+.65*smoothstep(O.z-.02,O.z-.25,R.y))+.018)) discard; }
