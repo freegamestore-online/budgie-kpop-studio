@@ -4,7 +4,7 @@ import { MOVES } from "../art/pose.ts";
 import { lineup, perform, type Show as Stage } from "../art/stage.ts";
 import { type Player, play, stop } from "../audio/synth.ts";
 import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, STATS } from "../game/data.ts";
-import { balance, coachDay, cover, crew, type Draft, draft, endRound, form, lookOf, mixTeams, mostly, openShow, pick, rnd, shift, side, SIZE, startPractice, suggest, type Song, type Team, who, won } from "../game/engine.ts";
+import { balance, canReopen, coachDay, cover, crew, type Draft, draft, endRound, form, front, lookOf, mixTeams, mostly, openShow, pick, reopen, rnd, shift, side, SIZE, startPractice, suggest, swapKind, type Song, type Team, who, won } from "../game/engine.ts";
 import { Art, Bar, Btn, cast, Colour, Face, Field, Parts, Pick, room, Screen, step, Tabs, useGame } from "./kit.tsx";
 
 /** Stop the music whenever a screen closes. */
@@ -71,6 +71,7 @@ export function ShowFlow() {
   const [stage, setStage] = useState<"walk" | "marks" | "table">("walk");
   const [coach, setCoach] = useState([0, 1, 2]);
   const [boys, setBoys] = useState(() => (s.last !== undefined && side(s, s.last).length > 3 ? s.last : mostly(s.trainees)));
+  const [sure, setSure] = useState(false);
   const pool = side(s, boys);
   const show = s.show;
   if (!show) return (
@@ -81,6 +82,9 @@ export function ShowFlow() {
       art={<Art live label="Your trainees" draw={(x, w, h, dpr, t) => { room(x, w, h, "#c4b0f5", "#ffd0e6"); lineup(x, cast(pool.slice(0, 9)), w, h, dpr, t, 0, "smile"); }} />}
     >
       {side(s, !boys).length ? <Sides boys={boys} onPick={setBoys} /> : null}
+      {canReopen(s) ? (sure
+        ? <div className="flex items-center gap-1.5 rounded-2xl border-2 border-line p-2 text-xs"><span className="min-w-0 flex-1">Your {s.before!.ids.length} picks go back to the audition room and you get their money back. You can pick them again there.</span><Btn className="text-xs!" onClick={() => setSure(false)}>Keep</Btn><Btn kind="main" className="text-xs!" onClick={() => { act((d) => { reopen(d); swapKind(d); }); back(); go({ k: "audition" }); }}>Change</Btn></div>
+        : <Btn kind="line" onClick={() => setSure(true)}>⇄ Change to a {s.before!.hall.boys ? "girl" : "boy"} group instead</Btn>) : null}
       <ul className="list-disc space-y-1 rounded-2xl bg-panel p-3 pl-7 text-sm">
         <li>These are the trainees who passed your audition.</li>
         <li>Split them into teams and pick a hit song for each.</li>
@@ -179,7 +183,7 @@ export function ShowFlow() {
       <Screen
         title={`Team ${LETTER[teams.indexOf(best[0]!)]} wins round ${show.round}`}
         sub={best.map((b) => `Team ${LETTER[teams.indexOf(b)]} ${b.score}`).join(", ")}
-        art={<Art live label="The winning team" draw={(x, w, h, dpr, time) => { room(x, w, h, TEAM[teams.indexOf(best[0]!)]![0], TEAM[teams.indexOf(best[0]!)]![1]); lineup(x, cast(crew(s, best[0]!.ids)), w, h, dpr, time, 0, "smile"); }} />}
+        art={<Art live label="The winning team" draw={(x, w, h, dpr, time) => { room(x, w, h, TEAM[teams.indexOf(best[0]!)]![0], TEAM[teams.indexOf(best[0]!)]![1]); lineup(x, cast(front(crew(s, best[0]!.ids))), w, h, dpr, time, 0, "smile"); }} />}
       >
         <p className="rounded-2xl bg-panel p-3 text-sm">{show.round < 3 ? "Next round is next week. Mix the teams again to learn who else fits." : "That was the final round. You have seen everyone. Now choose who debuts."}</p>
         {show.round < 3 ? (
@@ -246,7 +250,7 @@ export function Form() {
     <Screen
       title="Name and logo"
       onBack={() => setPage(0)}
-      art={<Art label="Logo and members" draw={(x, w, h, dpr) => { room(x, w, h, "#ffffff", "#fbe6f3"); logo(x, d.logo, d.name || "Your group", w / 2, h * 0.2, w * 0.7, h * 0.32); lineup(x, cast(m), w, h, dpr, 0, 0, "smile", 0.97, h * 0.37); }} />}
+      art={<Art label="Logo and members" draw={(x, w, h, dpr) => { room(x, w, h, "#ffffff", "#fbe6f3"); logo(x, d.logo, d.name || "Your group", w / 2, h * 0.2, w * 0.7, h * 0.32); lineup(x, cast(front(m)), w, h, dpr, 0, 0, "smile", 0.97, h * 0.37); }} />}
     >
       <Field label="Group" value={d.name} onChange={(name) => setD({ ...d, name })} onDice={() => setD({ ...d, name: act((x) => pick(x, GROUP_NAMES)) })} max={16} />
       <Field label="Fandom" value={d.fandom} onChange={(fandom) => setD({ ...d, fandom })} onDice={() => setD({ ...d, fandom: act((x) => pick(x, FANDOMS)) })} max={16} />
@@ -262,7 +266,7 @@ export function Form() {
       title={`Launch ${d.name}`}
       sub={`Company money ${won(s.cash)}`}
       onBack={() => setPage(1)}
-      art={<Art live label="The new group" draw={(x, w, h, dpr, t) => { room(x, w, h, c.cols[0]![0], c.cols[0]![2]); logo(x, d.logo, d.name, w / 2, h * 0.14, w * 0.6, h * 0.2, "#ffffff"); lineup(x, cast(m), w, h, dpr, t, 0, "smile", 0.97, h * 0.25); }} />}
+      art={<Art live label="The new group" draw={(x, w, h, dpr, t) => { room(x, w, h, c.cols[0]![0], c.cols[0]![2]); logo(x, d.logo, d.name, w / 2, h * 0.14, w * 0.6, h * 0.2, "#ffffff"); lineup(x, cast(front(m)), w, h, dpr, t, 0, "smile", 0.97, h * 0.25); }} />}
     >
       <Pick label="First concept" value={c.n} note={c.d} onStep={(k) => setD({ ...d, concept: step(d.concept, k, CONCEPTS.length) })} />
       <p className="px-1 text-xs text-muted">Suits {c.genres.map((g) => GENRES[g]!.n).join(", ")}.</p>
