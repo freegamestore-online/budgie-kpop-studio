@@ -55,19 +55,28 @@ export const CONCEPTS: Concept[] = [
 ];
 /** Hit songs of this made-up world, for cover missions. */
 export const COVER_SONGS = [
-  { t: "Paper Moon Run", by: "Moonpepper", g: 0 },
-  { t: "No Brakes Tonight", by: "Paper Tigers", g: 1 },
-  { t: "Cassette Heart", by: "Neon Harbor", g: 2 },
-  { t: "Up Up Tempo", by: "Sugar Comet", g: 3 },
-  { t: "Crown Street", by: "Kite-8", g: 4 },
-  { t: "Snow Letter", by: "Glasshouse", g: 5 },
-  { t: "Jelly Alarm", by: "Popcorn Club", g: 0 },
-  { t: "Glitter Riot", by: "Velvet Static", g: 1 },
+  { t: "Look at Me Go", by: "LUNEVA", g: 0 },
+  { t: "Try and Stop Me", by: "KYRIS", g: 1 },
+  { t: "Run It Back Again", by: "MIREYA", g: 2 },
+  { t: "Right Now, Right Here", by: "ORELLE", g: 3 },
+  { t: "Who Told You", by: "VYREN", g: 4 },
+  { t: "Don't Wake Me Yet", by: "CEVRA", g: 5 },
+  { t: "Okay, I Like It", by: "MUVIN", g: 0 },
+  { t: "I Said What I Said", by: "ZENYX", g: 1 },
 ];
-export const RIVALS = ["Moonpepper", "Kite-8", "Paper Tigers", "Sugar Comet", "Cloudberry", "Neon Harbor", "Velvet Static", "Glasshouse", "Honeyfox", "Popcorn Club", "Rosewire", "Blue Parade"];
-export const TITLES_A = ["Starlight", "Midnight", "Lemon", "Echo", "Sugar", "Thunder", "Mirror", "Paper", "Velvet", "Runway", "Firefly", "Cobalt"];
-export const TITLES_B = ["Signal", "Parade", "Rush", "Letter", "Heartbeat", "Season", "Drive", "Garden", "Motion", "Promise", "Skyline", "Static"];
-export const GROUP_NAMES = ["Lumiq", "Peachwave", "Aviary", "Orbital", "Sundew", "Lantern", "Halcyon", "Marble", "Tidal", "Starling"];
+/** Groups of this made-up world. Checked against real groups' names. */
+export const RIVALS = ["VYREN", "KYRIS", "ZENYX", "ORELLE", "LUNEVA", "MIREYA", "SEVEYA", "CEVRA", "ONYXA", "MUVIN", "VELISSE", "ASTRYN"];
+/** What those groups were called in earlier versions, in the same order. */
+export const OLD_RIVALS = ["Moonpepper", "Kite-8", "Paper Tigers", "Sugar Comet", "Cloudberry", "Neon Harbor", "Velvet Static", "Glasshouse", "Honeyfox", "Popcorn Club", "Rosewire", "Blue Parade"];
+/** Song titles, checked against more than a thousand real K-pop songs. */
+export const TITLES = [
+  "That's So Me", "Not Your Background", "Just Like I Said", "Keep It Real Loud", "I'm the One Tonight", "Like It's Mine",
+  "You Know It's Us", "Can't Tell Me No", "Eyes Up", "One Look Is Enough", "Hold That Thought", "Too Late to Be Shy",
+  "Oh My, It's Me", "All Eyes, No Fear", "Next Time I See You", "Not Even Close", "So What If I Do", "Heard You Talking",
+  "Got It Like That", "Tell Me I'm Wrong", "Stay a Little Louder", "Ready or Never", "Nobody Does It Like Me", "Up All Night Again",
+  "Can You Hear Us", "This Is My Part", "More Than a Maybe", "Turn Around Twice", "Call Me When It's Real", "Back to Me Again",
+];
+export const GROUP_NAMES = ["RUVIA", "NYXIS", "IRISEN", "HALOVE", "AURELL", "NOVIRE", "VIORA", "OVRE", "LYRIX", "DEVYN"];
 export const FANDOMS = ["Glowbirds", "Tuners", "Daylights", "Echoes", "Petals", "Nightlights", "Wavers", "Sparks", "Keepers", "Comets"];
 export const COMPANIES = ["Budgie Entertainment", "Greenlight Studio", "Skylark Sound", "Butterlemon Music"];
 export const LINES = {
