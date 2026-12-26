@@ -4,12 +4,13 @@ import { PATS } from "../art/look.ts";
 import { type C2, dark, light, lin, puff } from "../art/kit.ts";
 import { lineup, portrait, type Show as Stage } from "../art/stage.ts";
 import { CONCEPTS, GENRES, LETTERS, PLANS, STATS } from "../game/data.ts";
-import { balance, big, chem, crew, danceScore, drop, FLOP, GOODS, goodsCost, goodsWeek, type Group, invest, judge, known, launch, letter, letterText, nextEra, type Result, releaseCost, type Song, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
+import { balance, big, chem, crew, danceScore, drop, FLOP, front, GOODS, goodsCost, goodsWeek, type Group, invest, judge, known, launch, letter, letterText, nextEra, type Result, releaseCost, type Song, songScore, styleScore, upkeep, wait, won } from "../game/engine.ts";
+import { posed } from "../art/pose.ts";
 import { LogoEdit, Performance } from "./Cast.tsx";
 import { Art, Bar, Btn, cast, Colour, Field, Parts, Pick, room, Screen, StageName, step, Tabs, useGame, useGroup } from "./kit.tsx";
 import { mark3, Row, useEra } from "./Make.tsx";
 
-const stageOf = (g: Group, m: Parameters<typeof cast>[0]): Stage => ({ cast: cast(m, g.era.fits), moves: g.era.moves, form: g.era.form, c1: g.c1, c2: g.c2, cover: g.era.cover, logo: g.logo, name: g.name, stick: g.stick, fans: Math.min(1, 0.35 + Math.log10(Math.max(10, g.fans)) / 8) });
+const stageOf = (g: Group, m: Parameters<typeof cast>[0]): Stage => ({ cast: cast(front(m, g.leader), g.era.fits), moves: g.era.moves, form: g.era.form, c1: g.c1, c2: g.c2, cover: g.era.cover, logo: g.logo, name: g.name, stick: g.stick, fans: Math.min(1, 0.35 + Math.log10(Math.max(10, g.fans)) / 8) });
 
 export function Hub({ id }: { id: number }) {
   const { s, act, go, back, home } = useGame();
@@ -30,7 +31,7 @@ export function Hub({ id }: { id: number }) {
       sub={`${big(g.fans)} ${g.fandom}, ${won(g.purse)}`}
       onBack={back}
       right={<span className="rounded-lg bg-panel px-2 py-1 text-xs font-bold">{c.n} era</span>}
-      art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); logo(x, g.logo, g.name, w / 2, h * 0.14, w * 0.6, h * 0.2, "#ffffff"); lineup(x, cast(m, e.fits), w, h, dpr, t, e.form, "smile", 0.96, h * 0.25); }} />}
+      art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, g.c1, light(g.c2, 0.4)); logo(x, g.logo, g.name, w / 2, h * 0.14, w * 0.6, h * 0.2, "#ffffff"); lineup(x, cast(front(m, g.leader), e.fits), w, h, dpr, t, e.form, "smile", 0.96, h * 0.25); }} />}
     >
       <div className="grid grid-cols-4 gap-1">
         {out ? null : [
@@ -112,7 +113,7 @@ function sleeve(x: C2, g: Group, m: Parameters<typeof cast>[0], c: Cover, title:
   x.rect(0, 0, r * 2, r * 2);
   x.clip();
   backdrop(x, c, r * 2, r * 2);
-  const people = cast(m, g.era.fits);
+  const people = cast(front(m, g.leader), g.era.fits);
   const ink = c.bg === 2 || c.bg === 4 ? "#ffffff" : inkOn(c.c1);
   if (c.art === 0) lineup(x, people, r * 2, r * 2.05, dpr, 0, g.era.form, "calm", 1, r * 0.34);
   else if (c.art === 1) logo(x, g.logo, g.name, r, r * 0.98, r * 1.7, r * 1.2, ink);
@@ -128,7 +129,7 @@ function sleeve(x: C2, g: Group, m: Parameters<typeof cast>[0], c: Cover, title:
       x.fill();
       x.clip();
       x.translate(r * 0.15 + (i % cols) * bw, r * 0.36 + Math.floor(i / cols) * bh);
-      portrait(x, people[i]!, bw, bh, dpr, "calm", 1.1);
+      portrait(x, people[i]!, bw, bh, dpr, i % 2 ? "smile" : "calm", 0.8, posed(people[i]!.id, i));
       x.restore();
     }
   } else {
@@ -259,7 +260,7 @@ export function GoodsRoom({ id }: { id: number }) {
                 x.clip();
                 x.translate(-cw * 0.42, -cw * 0.66);
                 backdrop(x, { bg: g.card.bg, art: 0, c1: g.c1, c2: g.c2 }, cw * 0.84, cw * 1.2);
-                portrait(x, cast(m, g.era.fits)[i]!, cw * 0.84, cw * 1.16, dpr, (["calm", "smile", "wink"] as const)[g.card.mood], 1.05);
+                portrait(x, cast(front(m, g.leader), g.era.fits)[i]!, cw * 0.84, cw * 1.16, dpr, (["calm", "smile", "wink"] as const)[g.card.mood], 0.8, posed(i, i));
                 x.restore();
               }
             } else if (tab === 3) shirt(x, g, w / 2, h / 2, r * 1.1);
@@ -340,7 +341,7 @@ export function EraPick({ id }: { id: number }) {
   if (!g) return null;
   const k = CONCEPTS[c]!;
   return (
-    <Screen title="A new era" sub={`Era ${g.past.length + 2} for ${g.name}`} onBack={back} art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, k.cols[0]![0], k.cols[0]![2]); lineup(x, cast(m, g.era.fits), w, h, dpr, t, g.era.form, "smile", 0.96); }} />}>
+    <Screen title="A new era" sub={`Era ${g.past.length + 2} for ${g.name}`} onBack={back} art={<Art live label={`${g.name}`} draw={(x, w, h, dpr, t) => { room(x, w, h, k.cols[0]![0], k.cols[0]![2]); lineup(x, cast(front(m, g.leader), g.era.fits), w, h, dpr, t, g.era.form, "smile", 0.96); }} />}>
       <Pick label="Concept" value={k.n} note={k.d} onStep={(d) => setC(step(c, d, CONCEPTS.length))} />
       <p className="px-1 text-xs text-muted">Suits {k.genres.map((q) => GENRES[q]!.n).join(", ")}. {k.genres.includes(s.trend) ? "One of them is in fashion now." : ""} You get a new song, dance and looks to shape.</p>
       <Btn kind="main" onClick={() => { act((d) => nextEra(d, d.groups.find((q) => q.id === id)!, c)); back(); go({ k: "style", id }); }}>Begin the {k.n} era</Btn>
