@@ -7,7 +7,7 @@ import type { Dancer } from "../art/stage.ts";
 import { beats, damaged, place, singer, solo, TUNES } from "../audio/sing.ts";
 import { play, stop, wake } from "../audio/synth.ts";
 import { HELLO, TRAITS } from "../game/data.ts";
-import { AUDITION, callBack, callNext, cover, earlier, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, swapKind, won } from "../game/engine.ts";
+import { auditionFee, callBack, callNext, cover, earlier, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, swapKind, won } from "../game/engine.ts";
 import { weigh } from "../game/closer.ts";
 import { answer, reply as exact } from "../game/reply.ts";
 import { ASK, notice } from "../game/talk.ts";
@@ -40,16 +40,17 @@ export function Audition() {
 function Invite() {
   const { s, act, back } = useGame();
   const full = s.trainees.length >= MAX_TRAINEES;
-  const poor = s.cash < AUDITION;
+  const fee = auditionFee(s);
+  const later = s.groups.length + s.past.length > 0;
   return (
     <Screen
       title="New audition"
-      sub={`Up to ${LINE} people come in one by one, for ${won(AUDITION)}`}
+      sub={`Up to ${LINE} people come in one by one, ${fee ? `for ${won(fee)}` : "for free this time"}`}
       onBack={back}
       art={<Art live label="The empty audition room" draw={(x, w, h, dpr, t) => hall(x, w, h, dpr, t, { walk: 1, c: HALL })} />}
     >
-      <p className="rounded-2xl border-2 border-line bg-panel p-3 text-sm">{full ? "All your trainee places are taken. Form a group or let someone go first." : poor ? "The company cannot afford an audition right now." : "Girl group or boy group? Press one and the audition starts."}</p>
-      <GroupPick off={full || poor} onPick={(b) => act((d) => hold(d, false, b))} />
+      <p className="rounded-2xl border-2 border-line bg-panel p-3 text-sm">{full ? "All your trainee places are taken. Form a group or let someone go first." : later ? "A new group starts with its own audition. Everyone who comes is new, nobody from an earlier one. Girl group or boy group?" : "Girl group or boy group? Press one and the audition starts."}</p>
+      <GroupPick off={full} onPick={(b) => act((d) => hold(d, false, b))} />
     </Screen>
   );
 }
@@ -271,7 +272,7 @@ function Board({ ids, setIds }: { ids: number[]; setIds: (v: number[]) => void }
         </p>
         {i ? <Btn className="shrink-0 text-xs!" onClick={() => act((d) => { d.hall!.see = i.id; })}>Talk again</Btn> : null}
       </div>
-      <Btn kind="main" onClick={() => { const n = act((d) => { const b = d.hall!.boys; finish(d, ids); return side(d, b).length; }); back(); if (ids.length && n >= 4 && (!s.show || s.show.phase === "done")) go({ k: "show" }); }}>{ids.length ? `Send ${ids.length} to the survival show for ${won(ids.length * SIGN)}` : "Send everyone home"}</Btn>
+      <Btn kind="main" onClick={() => { const n = act((d) => { const b = d.hall!.boys; finish(d, ids); return side(d, b).length; }); back(); if (ids.length && n >= 4 && (!s.show || s.show.phase === "done")) go({ k: "show" }); }}>{ids.length ? `Send ${ids.length} to the survival show${s.cash >= ids.length * SIGN ? ` for ${won(ids.length * SIGN)}` : ""}` : "Send everyone home"}</Btn>
     </Screen>
   );
 }
