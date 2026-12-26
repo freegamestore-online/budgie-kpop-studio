@@ -239,7 +239,7 @@ export class Soft {
       const [Rx, Ry, Rz] = [v[0]!, v[1]!, v[2]!];
       const ax = abs(Rx);
       if (K >= 1 && K < 3) {
-        if (ax > X[0]! || Ry < X[1]! || Ry > X[2]!) return false;
+        if (ax > X[0]! || Ry < X[1]! || Ry > X[2]! + (X[2]! > 1.05 && ax >= 0.125 ? 0.3 : 0)) return false;
         if (X[3]! > 0 && Rz > 0 && ax < X[3]! * (0.35 + 0.65 * smooth(X[2]! - 0.02, X[2]! - 0.25, Ry)) + Y[3]! * max(0, 0.95 - Ry)) return false;
         if (O[3]! > 0.5) {
           if (ax > 0.13 && Ry < O[2]! + 0.07 && Ry > O[1]!) return false;
@@ -259,7 +259,7 @@ export class Soft {
       const rim = (1 - max(0, min(1, Mz))) ** 3;
       c[3] = 1;
       if (K < 1) {
-        if (Ry < X[1]! || ax > X[0]! || (ax < Y[0]! && Ry > 0.9 && Ry < X[3]!) || (Ry > X[2]! && Ry < 0.8)) return false;
+        if (Ry < X[1]! || ax > X[0]! || (ax < Y[0]! && Ry > 0.9 && (Ry < X[3]! || ax > 0.15)) || (Ry > X[2]! && Ry < 0.8)) return false;
         c[0] = (tr / 0.965) * C1[0]!; c[1] = (tg / 0.835) * C1[1]!; c[2] = (tx[2]! / 0.745) * C1[2]!;
         if (Ry < Y[1]!) {
           const f = (0.93 + 0.07 * sin(Rx * 900)) * (Ry > Y[1]! - 0.012 ? 0.9 : 1);
@@ -297,7 +297,7 @@ export class Soft {
           mix(b, C3, f);
         }
         if (P[3]! > 0 && ax >= P[3]! && Ry <= 0.86) mix(b, C3, 1);
-        if (Y[0]! > 0 && ax >= Y[0]!) mix(b, C2, 1);
+        if (Y[0]! > 0 && ax >= Y[0]! && Ry >= 1.02) mix(b, C2, 1);
         const edge = min(X[0]! - ax, Ry - X[1]!);
         const e = 0.86 + 0.14 * smooth(0, 0.014, edge);
         tint(b, e, e, e);
@@ -328,12 +328,13 @@ export class Soft {
         }
       } else if (K < 5) {
         c[0] = (tr / 0.975) * C1[0]!; c[1] = (tg / 0.86) * C1[1]!; c[2] = (tx[2]! / 0.78) * C1[2]!;
+        if (X[0]! < 0) { const v = tr / 0.975; mix(c, [v * C1[0]!, v * C1[1]!, v * C1[2]!], -X[0]!); }
         const [mx, my, mz] = [Mx * 0.38, My * 0.38, Mz * 0.38 + 0.62];
         const f = smooth(0.36, 0.64, ((mx * KEY[0] + my * KEY[1] + mz * KEY[2]) / hypot(mx, my, mz)) * 0.5 + 0.5);
         tint(c, 0.88 + 0.12 * f, 0.71 + 0.29 * f, 0.7 + 0.3 * f);
         if (Rz > 0) {
           const spot = (x: number, y: number, p: number, q: number) => exp(-(((ax - x) * p) ** 2) - ((Ry - y) * q) ** 2);
-          const bl = spot(0.055, 0.032, 30, 46) * X[0]!;
+          const bl = spot(0.055, 0.032, 30, 46) * max(0, X[0]!);
           tint(c, 1, 1 - 0.45 * bl, 1 - 0.44 * bl);
           if (Rz > 0.04) { const q = 0.8 + 0.3 * tg; mix(c, [C2[0]! * q, C2[1]! * q, C2[2]! * q], spot(0, X[1]!, 70, 210) * X[2]!); }
           mix(c, C3, spot(0.041, 0.073, 36, 85) * X[3]!);

@@ -5,7 +5,7 @@ export type V3 = [number, number, number];
 type Run = [string, number, number];
 type Entry = { n: number; t: number; runs: Run[]; p: number; o: number; u: number; i: number; j?: number; w?: number; shapes?: [string, number][] };
 type Head = { sex: "girl" | "boy"; bones: string[]; joints: V3[]; lift: number; parts: Record<string, Entry> };
-type Mesh = { pos: WebGLBuffer; nor: WebGLBuffer; uv: WebGLBuffer; jnt?: WebGLBuffer; wgt?: WebGLBuffer; idx: WebGLBuffer; runs: Map<string, [number, number]>; base?: Float32Array; shapes?: Map<string, Float32Array>; now?: string };
+type Mesh = { pos: WebGLBuffer; nor: WebGLBuffer; uv: WebGLBuffer; jnt?: WebGLBuffer; wgt?: WebGLBuffer; idx: WebGLBuffer; runs: Map<string, [number, number]>; base?: Float32Array; brow?: Set<number>; shapes?: Map<string, Float32Array>; now?: string };
 export type Body = Head & { mesh: Map<string, Mesh> };
 
 const VERT = `
@@ -47,7 +47,7 @@ float h2(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
 void main(){
  float ax=abs(R.x);
  // X: sleeve end, hem, top edge, front opening. Y: hair and hem tones, second sleeve colour
- if(K>=1.&&K<3.){ if(ax>X.x||R.y<X.y||R.y>X.z) discard; if(X.w>0.&&R.z>0.&&ax<X.w*(.35+.65*smoothstep(X.z-.02,X.z-.25,R.y))+Y.w*max(0.,.95-R.y)) discard;
+ if(K>=1.&&K<3.){ if(ax>X.x||R.y<X.y||R.y>X.z+(X.z>1.05?.3*step(.125,ax):0.)) discard; if(X.w>0.&&R.z>0.&&ax<X.w*(.35+.65*smoothstep(X.z-.02,X.z-.25,R.y))+Y.w*max(0.,.95-R.y)) discard;
   // O: a jacket is worn on top, so only what shows through its front is drawn
   if(O.w>0.5&&ax>.13&&R.y<O.z+.07&&R.y>O.y) discard;
   if(O.w>0.5&&R.y<O.z&&R.y>O.y&&!(R.z>0.&&ax<O.x*(.35+.65*smoothstep(O.z-.02,O.z-.25,R.y))+.018)) discard; }
@@ -55,7 +55,7 @@ void main(){
  vec3 key=normalize(vec3(-.42,.62,.72)); float d=dot(M,key)*.5+.5; float rim=pow(1.-clamp(M.z,0.,1.),3.);
  vec3 c; float a=1.;
  if(K<1.){ // skin, with socks and boots by height
-  c=t.rgb/vec3(.965,.835,.745)*C1; if(R.y<X.y||ax>X.x) discard; if(ax<Y.x&&R.y>.9&&R.y<X.w) discard;
+  c=t.rgb/vec3(.965,.835,.745)*C1; if(R.y<X.y||ax>X.x) discard; if(ax<Y.x&&R.y>.9&&(R.y<X.w||ax>.15)) discard;
   if(R.y>X.z&&R.y<.8) discard;
   if(R.y<Y.y){ c=C2*(.93+.07*sin(R.x*900.)); if(R.y>Y.y-.012) c*=.9; }
   c=mix(c*vec3(.86,.68,.68),c,smoothstep(.3,.62,d))+rim*.1;
@@ -80,7 +80,7 @@ void main(){
    if(R.z>0.) b=mix(b,C3,z);
   }
   if(P.w>0.) b=mix(b,C3,step(P.w,ax)*step(R.y,.86)); // stripe down the leg
-  if(Y.x>0.) b=mix(b,C2,step(Y.x,ax)); // sleeves in another colour
+  if(Y.x>0.) b=mix(b,C2,step(Y.x,ax)*step(1.02,R.y)); // sleeves in another colour
   float e=min(min(X.x-ax,R.y-X.y),1.); b*=mix(.86,1.,smoothstep(.0,.014,e));
   if(Y.y>0.) b=mix(b,C2,step(min(R.y-X.y,X.x-ax),Y.y));
   if(L.x>0.5){float f=step(R.y,L.y); b=mix(b,vec3(.97),f);} // soles
@@ -95,9 +95,9 @@ void main(){
   c=b*mix(.55,1.1,smoothstep(.15,.95,s)); c=mix(c*vec3(.6,.55,.66),c,smoothstep(.22,.62,d));
   float lu=dot(b,vec3(.3,.59,.11)); c+=sp*(.10+.5*s*s)*mix(vec3(.42,.38,.46),vec3(.5),lu)*smoothstep(-.35,.12,R.y); c+=rim*.12*(b+.12);
  } else if(K<5.){ // face
-  c=t.rgb/vec3(.975,.86,.78)*C1; vec3 m=normalize(mix(M,vec3(0.,0.,1.),.62)); float e=dot(m,key)*.5+.5;
+  c=t.rgb/vec3(.975,.86,.78)*C1; if(X.x<0.) c=mix(c,C1*(t.r/.975),-X.x); vec3 m=normalize(mix(M,vec3(0.,0.,1.),.62)); float e=dot(m,key)*.5+.5;
   c=mix(c*vec3(.88,.71,.70),c,smoothstep(.36,.64,e));
-  vec2 q=vec2(ax,R.y); float bl=exp(-dot((q-vec2(.055,.032))*vec2(30.,46.),(q-vec2(.055,.032))*vec2(30.,46.)))*step(0.,R.z); c=mix(c,vec3(1.,.55,.56)*c,bl*X.x);
+  vec2 q=vec2(ax,R.y); float bl=exp(-dot((q-vec2(.055,.032))*vec2(30.,46.),(q-vec2(.055,.032))*vec2(30.,46.)))*step(0.,R.z); c=mix(c,vec3(1.,.55,.56)*c,bl*max(0.,X.x));
   float lp=exp(-dot((q-vec2(0.,X.y))*vec2(70.,210.),(q-vec2(0.,X.y))*vec2(70.,210.)))*step(.04,R.z); c=mix(c,C2*mix(.8,1.1,t.g),lp*X.z);
   float sd=exp(-dot((q-vec2(.041,.073))*vec2(36.,85.),(q-vec2(.041,.073))*vec2(36.,85.)))*step(0.,R.z); c=mix(c,C3,sd*X.w);
   if(Y.w>0.5){vec2 k=Y.w<1.5?vec2(.040,.034):Y.w<2.5?vec2(-.026,.010):vec2(.047,.042); c=mix(c,vec3(.3,.18,.16),(1.-smoothstep(.0011,.0018,length(R.xy-k)))*step(.02,R.z));}
@@ -121,6 +121,18 @@ export function tone(hex: string): V3 {
 }
 
 type Prog = { p: WebGLProgram; u: Map<string, WebGLUniformLocation | null> };
+/** Clothes hang straight down from the shoulders: these are young teenagers. */
+const straight = (pos: Float32Array, nor: { [i: number]: number }) => {
+  for (let i = 0; i < pos.length; i += 3) {
+    const y = pos[i + 1]!, z = pos[i + 2]!;
+    if (Math.abs(pos[i]!) > 0.17 || z < 0 || y < 1 || y > 1.32) continue;
+    const cap = y < 1.19 ? 0.125 - (y - 1) * 0.13 : 0.1 - (y - 1.19) * 0.33;
+    if (z <= cap) continue;
+    pos[i + 2] = cap + (z - cap) * 0.2;
+    nor[i + 1] = nor[i + 1]! * 0.35;
+  }
+};
+
 export class Stage3 {
   readonly body = new Map<string, Body>();
   private readonly tex = new Map<string, WebGLTexture>();
@@ -170,8 +182,10 @@ export class Stage3 {
     };
     for (const [name, e] of Object.entries(head.parts)) {
       const pos = Float32Array.from(undo(Int16Array, e.p, e.n, 3), (v) => v / 16000);
+      const nor = undo(Int8Array, e.o, e.n, 3);
+      if (head.sex === "girl" && e.j !== undefined) straight(pos, nor);
       const m: Mesh = {
-        pos: buf(pos, gl.ARRAY_BUFFER, e.shapes ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW), nor: buf(undo(Int8Array, e.o, e.n, 3)), uv: buf(Float32Array.from(undo(Uint16Array, e.u, e.n, 2), (v) => (v & 65535) / 16383 - 1)),
+        pos: buf(pos, gl.ARRAY_BUFFER, e.shapes ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW), nor: buf(nor), uv: buf(Float32Array.from(undo(Uint16Array, e.u, e.n, 2), (v) => (v & 65535) / 16383 - 1)),
         idx: buf(Uint16Array.from(undo(Int16Array, e.i, e.t, 1)), gl.ELEMENT_ARRAY_BUFFER), runs: new Map(e.runs.map(([g, a, b]) => [g, [a, b]])),
       };
       if (e.j !== undefined) {
@@ -180,6 +194,8 @@ export class Stage3 {
       }
       if (e.shapes) {
         m.base = pos;
+        const [from, many] = m.runs.get("brow") ?? [0, 0];
+        m.brow = new Set(undo(Int16Array, e.i, e.t, 1).slice(from, from + many).map((v) => v & 65535));
         m.shapes = new Map(e.shapes.map(([k, o]) => [k, Float32Array.from(undo(Int16Array, o, e.n, 3), (v) => v / 100000)]));
       }
       mesh.set(name, m);
@@ -242,6 +258,22 @@ export class Stage3 {
       const e = Math.exp(-(((Math.abs(x) - 0.04) / 0.026) ** 2) - ((y - 0.06) / 0.022) ** 2) * (z > 0 ? 1 : 0);
       o[i]! += ((x - Math.sign(x) * 0.04) * eye + Math.sign(x) * gap) * e;
       o[i + 1]! += ((y - 0.06) * (eye + tall) + (Math.abs(x) - 0.04) * tilt) * e + Math.min(0, y - 0.03) * long * (z > -0.02 ? 1 : 0.4);
+    }
+    // Thicker brows: spread the strip about its own middle line
+    const thick = want._brow ?? 0;
+    if (thick && m.brow) {
+      const mid = new Map<number, [number, number]>();
+      const slot = (x: number) => Math.round(x / 0.006);
+      for (const i of m.brow) {
+        const g = mid.get(slot(o[i * 3]!)) ?? [9, -9];
+        mid.set(slot(o[i * 3]!), [Math.min(g[0], o[i * 3 + 1]!), Math.max(g[1], o[i * 3 + 1]!)]);
+      }
+      for (const i of m.brow) {
+        const g = mid.get(slot(o[i * 3]!))!;
+        const c = (g[0] + g[1]) / 2;
+        o[i * 3 + 1] = c + (o[i * 3 + 1]! - c) * (1 + thick) - 0.002 * thick;
+        o[i * 3 + 2]! += 0.0006;
+      }
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, m.pos);
     gl.bufferData(gl.ARRAY_BUFFER, o, gl.DYNAMIC_DRAW);
