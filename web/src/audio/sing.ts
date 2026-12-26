@@ -1,267 +1,189 @@
-import { boyVoice } from "./boyVoice.ts";
-import { girlVoice } from "./girlVoice.ts";
 import { bus, stop, wake } from "./synth.ts";
+import { dice, perform, RATE, unpack, type Manner, type Sung, type Take } from "./voice.ts";
 
 /**
- * Real singing: a small model of a throat and mouth says the words while the notes come from the tune.
- * Each person gets their own size of voice, breath and vibrato, and better singers stay on the note.
+ * Real singing: thirteen recordings of professional singers (see SINGERS.md), reshaped for each trainee.
+ * Everyone gets their own voice, home note, speed and size, and their singing skill decides how much goes wrong.
  */
-type Tune = { t: string; by: string; bpm: number; chords: number[][]; lines: { w: string[]; n: [number, number][] }[] };
-const even = (s: string): [number, number][] => s.split(" ").map((x, i, a) => [Number(x), i === a.length - 1 ? 2 : 1]);
-const line = (w: string, n: string) => ({ w: w.split(" "), n: even(n) });
+type Tune = { t: string; by: string; pace: number; chords: string; lines: { w: string[]; n: [number, number][]; from: number[] }[] };
+/** Words, then "note:length" for each, then which recorded syllable each one uses. */
+const line = (w: string, n: string, from: string) => ({
+  w: w.split(" "),
+  n: n.split(" ").map((s) => { const [a, b] = s.split(":"); return [Number(a), Number(b)] as [number, number]; }),
+  from: from.split(" ").flatMap((s) => { const [a, b] = s.split("-").map(Number); return Array.from({ length: (b ?? a!) - a! + 1 }, (_, i) => a! + i); }),
+});
+const [ONE, TWO] = [2 / 3, 4 / 3];
+const time = (s: string) => s.replace(/:a/g, `:${ONE}`).replace(/:b/g, `:${TWO}`);
 export const TUNES: Tune[] = [
   {
-    t: "Twinkle, Twinkle", by: "Old nursery song, 1806", bpm: 130, chords: [[0, 0, 5, 0], [5, 0, 7, 0], [0, 5, 0, 7], [0, 5, 0, 7]],
-    lines: [line("Twin- kle, twin- kle, lit- tle star", "0 0 7 7 9 9 7"), line("How I won- der what you are", "5 5 4 4 2 2 0"), line("Up a- bove the world so high", "7 7 5 5 4 4 2"), line("Like a dia- mond in the sky", "7 7 5 5 4 4 2")],
+    t: "Row, Row, Row Your Boat", by: "Old round, 1852", pace: 0, chords: "C C C C C C C G C C C C G G C C",
+    lines: [
+      line("Row, row, row your boat,", time("0:2 0:2 0:b 2:a 4:2"), "0-4"),
+      line("Gent- ly down the stream,", time("4:b 2:a 4:b 5:a 7:4"), "5-9"),
+      line("Mer- ri- ly, mer- ri- ly, mer- ri- ly, mer- ri- ly,", time("12:a 12:a 12:a 7:a 7:a 7:a 4:a 4:a 4:a 0:a 0:a 0:a"), "10-21"),
+      line("Life is but a dream", time("7:b 5:a 4:b 2:a 0:4"), "22-26"),
+    ],
   },
   {
-    t: "Light the Stage", by: "Your company's own song", bpm: 135, chords: [[0, 0, 0, 7], [0, 0, 5, 0], [5, 0, 0, 7], [0, 0, 7, 0]],
-    lines: [line("Light the stage, I'm rea- dy now", "0 2 4 4 7 4 2"), line("Hear my heart, it's bea- ting loud", "0 2 4 4 9 7 4"), line("One small voice can fill the sky", "9 9 7 4 7 4 2"), line("Give me time and I will fly", "0 2 4 2 4 2 0")],
+    // Written for this game out of the same sung words, so the same people can sing it
+    t: "Life Is a Dream", by: "Your company's own song", pace: 0.48, chords: "C C G G Am F C G F C Am G F C G C",
+    lines: [
+      line("Life is a dream, life is a dream,", "7:1 7:.5 5:.5 4:2 7:1 7:.5 5:.5 2:2", "22-23 25-26 22-23 25-26"),
+      line("Gent- ly, gent- ly, down the stream,", "4:1 4:1 5:1 4:1 4:1 5:.5 7:2.5", "5-6 5-6 7-9"),
+      line("Mer- ri- ly, mer- ri- ly, row your boat,", "9:1 9:.5 9:.5 7:1 7:.5 4:.5 4:1 5:.5 7:2.5", "13-15 13-15 2-4"),
+      line("Life is a dream, a dream, a dream", "9:1 7:.5 5:.5 4:1.5 4:.5 2:1.5 2:.5 0:2", "22-23 25-26 25-26 25-26"),
+    ],
+  },
+  {
+    t: "Down the Stream", by: "Your company's own song", pace: 0.5, chords: "Am F C G Am F C G F G Am G F G C C",
+    lines: [
+      line("Down the stream, down the stream,", "4:.5 4:.5 4:3 5:.5 5:.5 7:3", "7-9 7-9"),
+      line("Gent- ly, gent- ly, row your boat,", "7:1 4:1 5:1 4:1 2:1 4:1 2:2", "5-6 5-6 2-4"),
+      line("Life is a dream, life is a stream,", "5:1 5:.5 4:.5 2:2 9:1 7:.5 5:.5 7:2", "22-23 25-26 22-23 25 9"),
+      line("Mer- ri- ly, mer- ri- ly, down the stream", "5:1 5:.5 4:.5 7:1 7:.5 5:.5 5:.5 5:.5 4:3", "16-18 16-18 7-9"),
+    ],
+  },
+  {
+    t: "Gently Down", by: "Your company's own song", pace: 0.56, chords: "C Em F G C Em F G Am Em F G F G C C",
+    lines: [
+      line("Gent- ly, gent- ly, gent- ly down,", "4:1.5 4:.5 7:1.5 4:.5 5:1.5 4:.5 2:2", "5-6 5-6 5-7"),
+      line("Row your boat down the stream,", "0:1 2:1 4:2 5:1 4:1 7:2", "2-4 7-9"),
+      line("Mer- ri- ly, mer- ri- ly, life is a dream,", "9:1 9:.5 7:.5 7:1 7:.5 4:.5 5:1 5:.5 4:.5 2:2", "13-15 13-15 22-23 25-26"),
+      line("But a dream, a dream", "5:.5 4:.5 2:3 2:1 0:3", "24-26 25-26"),
+    ],
+  },
+  {
+    t: "Merrily", by: "Your company's own song", pace: 0.44, chords: "Am Am F G Am Am F G C G Am F F G Am Am",
+    lines: [
+      line("Mer- ri- ly, mer- ri- ly, down, down, down,", "4:.5 4:.5 4:1 4:.5 5:.5 4:1 5:1 5:1 2:2", "16-18 16-18 7 7 7"),
+      line("Mer- ri- ly, mer- ri- ly, down the stream,", "4:.5 4:.5 4:1 7:.5 7:.5 4:1 5:.5 5:.5 7:3", "16-18 13-15 7-9"),
+      line("Row, row, row, row, life is a dream,", "4:1 4:1 2:1 2:1 4:1 4:.5 5:.5 0:2", "0-2 1 22-23 25-26"),
+      line("Life is a, life is a dream", "5:1 5:.5 4:.5 7:1 5:.5 2:.5 0:4", "22-23 25 22-23 25-26"),
+    ],
+  },
+  {
+    t: "Row Your Dream", by: "Your company's own song", pace: 0.52, chords: "C Am F G C Am F G F G Em Am F G C C",
+    lines: [
+      line("Row your dream, row your dream,", "0:1 2:1 4:2 4:1 5:1 2:2", "2-3 26 2-3 26"),
+      line("Down the stream, your dream is life,", "4:.5 5:.5 7:2 4:1 4:1 5:1 7:2", "7-9 3 26 23 22"),
+      line("Gent- ly, mer- ri- ly, row, row, row,", "5:1 4:1 7:1 7:.5 7:.5 4:1 4:1 0:2", "5-6 13-15 0-2"),
+      line("Row your dream down the stream", "0:1 0:1 2:2 4:.5 2:.5 4:3", "2-3 26 7-9"),
+    ],
+  },
+  {
+    t: "But a Dream", by: "Your company's own song", pace: 0.58, chords: "Am Em F C Am Em F G F C G Am F G C C",
+    lines: [
+      line("Life is but a dream, a dream,", "9:1 7:.5 5:.5 5:.5 4:1.5 2:.5 0:3.5", "22-26 25-26"),
+      line("Down the stream, gent- ly, gent- ly,", "4:.5 5:.5 7:3 5:1 4:1 2:1 2:1", "7-9 5-6 5-6"),
+      line("Mer- ri- ly, mer- ri- ly, row your boat,", "5:1 5:.5 4:.5 4:1 4:.5 0:.5 2:1 2:1 4:2", "16-18 16-18 2-4"),
+      line("But a dream, but a dream", "4:.5 5:.5 2:3 4:.5 2:.5 0:3", "24-26 24-26"),
+    ],
   },
 ];
+/** The recordings, with seconds per beat as sung. The first three of each are plain, the rest have vibrato. */
+const GIRLS: [string, number][] = [["g1", 0.419], ["g2", 0.456], ["g3", 0.416], ["g4", 0.495], ["g5", 0.525], ["g6", 0.39]];
+const BOYS: [string, number][] = [["b1", 0.46], ["b2", 0.53], ["b3", 0.415], ["b4", 0.448], ["b5", 0.429], ["b6", 0.442], ["b7", 0.504]];
 
-const FS = 16000;
-const P = 18;
-const HOP = 80;
-const AB = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-const val = (s: string, i: number) => AB.indexOf(s[i]!);
-type Key = { s: number; f: number[] };
-type Line = { keys: Key[]; v: [number, number][] };
-/** Lines of voice data that did not arrive intact. Empty when all is well. */
+/** Voices that could not be loaded. Empty when all is well. */
 export const damaged: string[] = [];
-function clean(text: string, name: string): string {
-  return text.trim().split("\n").map((l, k) => {
-    const body = l.slice(0, -2);
-    let h = 7;
-    for (let i = 0; i < body.length; i++) h = (h * 31 + val(body, i)) % 4093;
-    if (l.slice(-2) !== AB[h >> 6]! + AB[h & 63]!) damaged.push(`${name}.${k + 1}`);
-    return body;
-  }).join("");
-}
-function unpack(d: typeof girlVoice, name: string): Line[][] {
-  const book = clean(d.book, `${name}.book`);
-  return (["star", "light"] as const).map((song) => d[song].map((l, k) => {
-    const f = clean(l.f, `${name}.${song}${k}`);
-    const keys: Key[] = [];
-    let t = 0;
-    for (let i = 0; i + 8 <= f.length; i += 8) {
-      const last = val(f, i + 7);
-      if (i) t += Math.floor(last / 4) + 1;
-      const frame: number[] = [];
-      for (let q = 0; q < 6; q++) for (let j = 0; j < 3; j++) {
-        const at = ((q * 64 + val(f, i + q)) * 3 + j) * 2;
-        frame.push(((val(book, at) * 64 + val(book, at + 1)) / 4095) * Math.PI);
-      }
-      frame.push(val(f, i + 6) - 63, (last % 4) / 3);
-      keys.push({ s: t * 0.005, f: frame });
-    }
-    const v: [number, number][] = [];
-    for (let i = 0; i < l.v.length; i += 2) v.push([l.v[i]! * 0.005, l.v[i + 1]! * 0.005]);
-    return { keys, v };
-  }));
-}
-let girls: Line[][] | undefined;
-let boys: Line[][] | undefined;
-const linesOf = (boy: boolean, song: number) => (boy ? (boys ??= unpack(boyVoice, "boy")) : (girls ??= unpack(girlVoice, "girl")))[song]!;
-/** Check the voices once. True when every line of data is right. */
-export const voicesOk = () => {
-  linesOf(false, 0);
-  linesOf(true, 0);
-  return !damaged.length;
-};
-
-/** Line spectral pairs to filter taps. */
-function taps(w: Float64Array): Float64Array {
-  const times = (b: number[], c: number) => {
-    const o = new Array<number>(b.length + 2).fill(0);
-    b.forEach((v, i) => {
-      o[i]! += v;
-      o[i + 1]! += v * c;
-      o[i + 2]! += v;
+const kept = new Map<string, Promise<Take>>();
+function load(name: string): Promise<Take> {
+  let p = kept.get(name);
+  if (!p) {
+    p = fetch(`${import.meta.env.BASE_URL}voices/${name}.dat`).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      const take = unpack(await r.arrayBuffer());
+      if (damaged.includes(name)) damaged.splice(damaged.indexOf(name), 1);
+      return take;
     });
-    return o;
-  };
-  let a = [1];
-  let b = [1];
-  w.forEach((v, i) => {
-    const c = -2 * Math.cos(v);
-    if (i % 2) b = times(b, c);
-    else a = times(a, c);
-  });
-  return Float64Array.from({ length: P + 1 }, (_, i) => ((a[i] ?? 0) + (i ? a[i - 1]! : 0) + (b[i] ?? 0) - (i ? b[i - 1]! : 0)) / 2);
-}
-export type Singer = { boy: boolean; warp: number; breath: number; vib: number; seed: number; /** 0 to 100 */ skill: number };
-type Point = { t: number; f: number[] };
-function throat(points: Point[], total: number, pitch: (t: number) => number, o: Singer): Float32Array<ArrayBuffer> {
-  const n = Math.ceil(total * FS);
-  const out = new Float32Array(n);
-  const past = new Float64Array(P);
-  let k = 0;
-  let phase = 0;
-  let r = o.seed * 7919 + 7;
-  let before = 0;
-  let held = 0;
-  let ax = 0;
-  let ay = 0;
-  const at = (t: number) => {
-    while (k < points.length - 2 && points[k + 1]!.t <= t) k++;
-    const A = points[k]!;
-    const B = points[Math.min(k + 1, points.length - 1)]!;
-    const u = B.t > A.t ? Math.max(0, Math.min(1, (t - A.t) / (B.t - A.t))) : 0;
-    const w = new Float64Array(P);
-    let prev = 0.02;
-    for (let i = 0; i < P; i++) {
-      let x = (A.f[i]! + (B.f[i]! - A.f[i]!) * u) * o.warp;
-      if (x > 2.6) x = 2.6 + ((x - 2.6) * (Math.PI - 2.62)) / (Math.PI * o.warp - 2.6);
-      prev = w[i] = Math.max(prev + 0.012, Math.min(3.12, x));
-    }
-    // Clearer vowels: pull each close pair a little closer
-    for (let i = 0; i < P - 1; i++) {
-      const gap = w[i + 1]! - w[i]!;
-      if (gap < 0.2 && (i === 0 || gap < w[i]! - w[i - 1]!) && (i === P - 2 || gap < w[i + 2]! - w[i + 1]!)) {
-        w[i]! += gap * 0.15;
-        w[i + 1]! -= gap * 0.15;
-      }
-    }
-    return { a: taps(w), g: 10 ** ((A.f[P]! + (B.f[P]! - A.f[P]!) * u) / 20), v: A.f[P + 1]! + (B.f[P + 1]! - A.f[P + 1]!) * u };
-  };
-  let c = at(0);
-  let d = at(HOP / FS);
-  for (let i = 0; i < n; i++) {
-    const j = i % HOP;
-    if (j === 0 && i) {
-      c = d;
-      d = at((i + HOP) / FS);
-    }
-    const u = j / HOP;
-    const f = pitch(i / FS);
-    phase += f / FS;
-    let e = held;
-    held = 0;
-    if (phase >= 1) {
-      phase -= 1;
-      const part = phase / (f / FS);
-      const amp = Math.sqrt(FS / f);
-      e += amp * (1 - part);
-      held = amp * part;
-    }
-    r = (Math.imul(r, 1664525) + 1013904223) >>> 0;
-    const w = (r / 2147483648 - 1) * 1.73;
-    const v = c.v + (d.v - c.v) * u;
-    const x = e * Math.sqrt(v) + (1 - v) * w + v * o.breath * (phase < 0.5 ? 1.4 : 0.6) * (w - before) * 0.7;
-    before = w;
-    ay = -0.45 * x + ax + 0.45 * ay;
-    ax = x;
-    let y = ay * (c.g + (d.g - c.g) * u);
-    for (let q = 0; q < P; q++) y -= (c.a[q + 1]! + (d.a[q + 1]! - c.a[q + 1]!) * u) * past[q]!;
-    past.copyWithin(1, 0, P - 1);
-    past[0] = y;
-    out[i] = y;
+    p.catch(() => {
+      kept.delete(name);
+      if (!damaged.includes(name)) damaged.push(name);
+    });
+    kept.set(name, p);
+    // A few at a time is plenty for a phone
+    if (kept.size > 4) kept.delete(kept.keys().next().value!);
   }
-  return out;
+  return p;
 }
-const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
-const keyOf = (o: Singer) => (o.boy ? 45 : 57);
+/** True when every word of every song has a note and a recorded syllable. */
+export const voicesOk = () => !damaged.length && TUNES.every((s) => s.lines.every((l) => l.w.length === l.n.length && l.n.length === l.from.length && l.from.every((f) => f >= 0 && f < 27)
+  && Math.abs(l.n.reduce((a, [, b]) => a + b, 0) - 8) < 0.001));
+
+export type Singer = Manner & { boy: boolean; take: string; /** seconds per beat of "Row" */ pace: number; /** 0 to 100 */ skill: number };
+export const singer = (i: { id: number; man: boolean; s: number[]; look: { tall: number } }): Singer => {
+  const roll = dice(i.id * 7 + 3);
+  const skill = i.s[0]!;
+  // Set against real rounds, where a handful pass 60 and about half are under 35
+  const rough = Math.max(0, Math.min(1, (62 - skill) / 46)) ** 1.15;
+  const all = i.man ? BOYS : GIRLS;
+  const [take, pace] = all[(i.id + Math.floor(i.id / 24)) % all.length]!;
+  const plain = all.findIndex((v) => v[0] === take) < 3;
+  return {
+    boy: i.man, take, skill, rough, seed: i.id, home: i.man ? 47.7 : 60.1,
+    key: (i.man ? 49 : 60) + Math.floor(roll() * (i.man ? 5 : 4)), size: (i.man ? 1 : 0.98) + roll() * 0.11,
+    pace: Math.max(0.4, Math.min(0.52, pace * (0.95 + roll() * 0.1))),
+    breath: 0.01 + roll() * 0.03 + rough * 0.12, vibrato: plain ? (0.12 + skill * 0.003) * Math.max(0, 1 - rough * 2.2) : 0,
+    // A trained vibrato would give a beginner away
+    calm: plain ? 0 : 0.5 + rough * 0.4,
+  };
+};
+/** Fetch someone's voice ahead of their turn, so they start without a wait. */
+export const ready = (o: Singer) => void load(o.take).catch(() => undefined);
 const LEAD = 1;
 export const beats = (song: number) => LEAD + TUNES[song]!.lines.length * 8 + 1;
-/** The whole song as sound. Each line is sung on its own breath, then laid on the beat. */
-export function voice(song: number, o: Singer): Float32Array<ArrayBuffer> {
-  const S = TUNES[song]!;
-  const spb = 60 / S.bpm;
-  const out = new Float32Array(Math.ceil(beats(song) * spb * FS));
-  let r = o.seed * 104729 + song * 31;
-  const dice = () => {
-    r = (Math.imul(r ^ (r >>> 15), 2246822519) + 3266489917) >>> 0;
-    return r / 4294967296;
-  };
-  const miss = Math.max(0, 1 - o.skill / 62);
-  linesOf(o.boy, song).forEach((L, li) => {
-    const ns = S.lines[li]!.n;
-    const from = (LEAD + li * 8) * spb - LEAD * spb;
-    let b = LEAD;
-    const on = ns.map(([, l]) => {
-      const t = b * spb;
-      b += l;
-      return t;
-    });
-    const end = (b - 0.3) * spb;
-    const len = L.keys.at(-1)!.s;
-    const src = [0];
-    const dst = [on[0]! - L.v[0]![0]];
-    const notes = L.v.map(([a, e], n) => {
-      const last = n === L.v.length - 1;
-      const until = last ? end : on[n + 1]!;
-      const tail = Math.min((last ? len : L.v[n + 1]![0]) - e, (until - on[n]!) * 0.55);
-      const ve = until - tail;
-      const edge = Math.min((e - a) * 0.3, (ve - on[n]!) * 0.3);
-      src.push(a, a + (e - a) * 0.3, e - (e - a) * 0.3, e);
-      dst.push(on[n]!, on[n]! + edge, ve - edge, ve);
-      const wrong = dice() < miss * 0.75 ? (dice() < 0.5 ? -1 : 1) * (0.35 + dice() * 1.1 * miss) : (dice() - 0.5) * 0.5 * miss;
-      return { t: on[n]!, m: ns[n]![0], off: wrong, scoop: miss * dice() * 1.2 };
-    });
-    src.push(len + 1e-6);
-    dst.push(end);
-    let i = 0;
-    const quiet = (f: number[]) => f.map((x, q) => (q === P ? x - 45 : x));
-    const pts: Point[] = [{ t: dst[0]! - 0.03, f: quiet(L.keys[0]!.f) }];
-    for (const key of L.keys) {
-      while (i < src.length - 2 && src[i + 1]! < key.s) i++;
-      const w = src[i + 1]! - src[i]!;
-      pts.push({ t: dst[i]! + (w > 1e-9 ? (key.s - src[i]!) / w : 0) * (dst[i + 1]! - dst[i]!), f: key.f });
-    }
-    pts.push({ t: end + 0.05, f: quiet(L.keys.at(-1)!.f) });
-    let ni = 0;
-    const pitch = (t: number) => {
-      while (ni < notes.length - 1 && notes[ni + 1]!.t - 0.05 <= t) ni++;
-      const N = notes[ni]!;
-      const B = notes[Math.max(0, ni - 1)]!;
-      const u = Math.max(0, Math.min(1, (t - N.t + 0.05) / 0.08));
-      const into = t - N.t;
-      const was = B.m + B.off;
-      const wob = Math.max(0, Math.min(1, (into - 0.25) / 0.25)) * o.vib;
-      return hz(keyOf(o) + was + (N.m + N.off - was) * u * u * (3 - 2 * u) - N.scoop * Math.exp(-Math.max(0, into) * 9) + wob * Math.sin(t * 34.6) + (0.06 + miss * 0.22) * Math.sin(t * 11.3 + o.seed));
-    };
-    const x = throat(pts, end + 0.3, pitch, o);
-    const at = Math.round(from * FS);
-    for (let q = 0; q < x.length && at + q < out.length; q++) out[at + q]! += x[q]!;
-  });
-  let top = 0;
-  for (const v of out) top = Math.max(top, Math.abs(v));
-  for (let i = 0; i < out.length; i++) out[i]! /= top || 1;
-  return out;
+const beatOf = (song: number, o: Singer) => (TUNES[song]!.pace ? TUNES[song]!.pace * (0.6 + (0.4 * o.pace) / 0.45) : o.pace);
+/** When each syllable is due, in beats. */
+const DUE = TUNES.map((s) => s.lines.map((l, li) => {
+  let b = LEAD + li * 8;
+  return l.n.map(([, len]) => (b += len) - len);
+}));
+/** The whole song as sound. */
+export function voice(song: number, o: Singer, take: Take): Float32Array<ArrayBuffer> {
+  const spb = beatOf(song, o);
+  const sung: Sung[] = TUNES[song]!.lines.flatMap((l, li) => l.n.map(([note, len], k) => ({ from: l.from[k]!, at: DUE[song]![li]![k]! * spb, len: len * spb, note })));
+  return perform(take, sung, beats(song) * spb, o);
 }
-export const singer = (i: { id: number; man: boolean; s: number[]; look: { tall: number } }): Singer => {
-  const k = (n: number) => ((i.id * 2654435761 + n * 40503) >>> 0) % 1000 / 1000;
-  return { boy: i.man, warp: i.man ? 0.97 + k(1) * 0.09 : 0.94 + k(1) * 0.07, breath: 0.04 + k(2) * 0.05, vib: 0.1 + (i.s[0]! / 100) * 0.3, seed: i.id, skill: i.s[0]! };
-};
+const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
+let room: AudioBuffer | undefined;
+/** The sound of a small room, so the voice does not seem to sit inside the phone. */
+function air(c: AudioContext): AudioBuffer {
+  if (room?.sampleRate === c.sampleRate) return room;
+  room = c.createBuffer(2, Math.floor(c.sampleRate * 0.9), c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = room.getChannelData(ch);
+    let low = 0;
+    for (let i = 0; i < d.length; i++) {
+      const t = i / c.sampleRate;
+      low += (Math.random() * 2 - 1 - low) * (0.65 - t * 0.5);
+      d[i] = t < 0.012 ? 0 : low * Math.exp(-t * 6.5);
+    }
+  }
+  return room;
+}
 export type Solo = { beat: () => number; stop: () => void };
-/** Someone sings on their own, with soft chords behind them. The clock runs with sound off too. */
+/** Someone sings on their own, with soft chords behind them. The clock starts with the voice, and runs with sound off too. */
 export function solo(song: number, o: Singer, muted: boolean): Solo {
   stop();
   const S = TUNES[song]!;
-  const spb = 60 / S.bpm;
+  const spb = beatOf(song, o);
   const c = muted ? undefined : wake();
-  let t0 = c ? c.currentTime + 0.15 : 0;
-  let p0 = performance.now() / 1000 + 0.15;
+  const clock = () => performance.now() / 1000;
+  let t0 = 0;
+  let p0 = clock() + 0.15;
+  let going = !c;
+  let ended = false;
   let nodes: AudioScheduledSourceNode[] = [];
   let gain: GainNode | undefined;
-  if (c) {
-    const x = voice(song, o);
+  const begin = (c: AudioContext, x?: Float32Array<ArrayBuffer>) => {
+    if (ended || going) return;
+    going = true;
     t0 = c.currentTime + 0.1;
-    p0 = performance.now() / 1000 + 0.1;
+    p0 = clock() + 0.1;
     bus.gain.cancelScheduledValues(c.currentTime);
     bus.gain.setValueAtTime(0.55, c.currentTime);
     gain = c.createGain();
     gain.connect(bus);
-    const buf = c.createBuffer(1, x.length, FS);
-    buf.copyToChannel(x, 0);
-    const v = c.createBufferSource();
-    v.buffer = buf;
-    const loud = c.createGain();
-    loud.gain.value = 1.25;
-    v.connect(loud).connect(gain);
-    v.start(t0);
-    nodes.push(v);
     const pad = (m: number, at: number, len: number, peak: number) => {
       const g = c.createGain();
       g.gain.setValueAtTime(0.0001, at);
@@ -276,17 +198,41 @@ export function solo(song: number, o: Singer, muted: boolean): Solo {
       n.stop(at + len + 0.02);
       nodes.push(n);
     };
+    if (x) {
+      const buf = c.createBuffer(1, x.length, RATE);
+      buf.copyToChannel(x, 0);
+      const v = c.createBufferSource();
+      v.buffer = buf;
+      const loud = c.createGain();
+      loud.gain.value = 1.2;
+      v.connect(loud).connect(gain);
+      const wet = c.createGain();
+      wet.gain.value = 0.3;
+      const hall = c.createConvolver();
+      hall.buffer = air(c);
+      loud.connect(hall).connect(wet).connect(gain);
+      v.start(t0);
+      nodes.push(v);
+    } else S.lines.forEach((l, li) => l.n.forEach(([m, len], k) => pad(o.key + 12 + m, t0 + DUE[song]![li]![k]! * spb, len * spb, 0.1)));
     // One note to find the key, then a chord every two beats
-    pad(keyOf(o) + 12, t0, spb * 0.9, 0.07);
-    S.chords.forEach((bar, li) => bar.forEach((root, h) => {
-      const at = t0 + (LEAD + li * 8 + h * 2) * spb;
-      for (const m of [root, root + 4, root + 7]) pad(48 + m, at, spb * 1.9, 0.035);
-      pad(36 + root, at, spb * 1.9, 0.08);
-    }));
+    pad(o.key + (o.boy ? 12 : 0), t0, spb * 0.9, 0.07);
+    const up = o.key - (o.boy ? 48 : 60);
+    S.chords.split(" ").forEach((name, h) => {
+      const root = "C D EF G A B".indexOf(name[0]!) + (up > 6 ? -12 : 0) + up;
+      const at = t0 + (LEAD + h * 2) * spb;
+      for (const m of [root, root + (name[1] ? 3 : 4), root + 7]) pad(48 + m, at, spb * 1.95, 0.03);
+      pad(36 + root, at, spb * 1.95, 0.07);
+    });
+  };
+  if (c) {
+    // With no voice after a few seconds, the tune plays on its own rather than leaving silence
+    const wait = setTimeout(() => begin(c), 6000);
+    load(o.take).then((take) => { if (!ended && !going) begin(c, voice(song, o, take)); }).catch(() => begin(c)).finally(() => clearTimeout(wait));
   }
   return {
-    beat: () => (c && c.state === "running" ? c.currentTime - t0 : performance.now() / 1000 - p0) / spb,
+    beat: () => (!going ? 0 : (c && c.state === "running" ? c.currentTime - t0 : clock() - p0) / spb),
     stop: () => {
+      ended = true;
       if (gain && c) gain.gain.setTargetAtTime(0, c.currentTime, 0.03);
       for (const n of nodes) n.stop((c?.currentTime ?? 0) + 0.2);
       nodes = [];
@@ -295,7 +241,7 @@ export function solo(song: number, o: Singer, muted: boolean): Solo {
 }
 /** Which line and syllable is being sung. */
 export function place(song: number, beat: number): { line: number; at: number } {
-  const b = beat - LEAD + 0.1;
-  const l = Math.max(0, Math.min(TUNES[song]!.lines.length - 1, Math.floor(b / 8)));
-  return { line: l, at: b < 0 ? -1 : Math.min(6, Math.floor(b - l * 8)) };
+  const b = beat + 0.1;
+  const l = Math.max(0, Math.min(TUNES[song]!.lines.length - 1, Math.floor((b - LEAD) / 8)));
+  return { line: l, at: DUE[song]![l]!.filter((d) => d <= b).length - 1 };
 }
