@@ -4,7 +4,7 @@ import { type C2, heart, light, lin, mix, puff } from "./kit.ts";
 import type { Mood, Pose } from "./look.ts";
 import type { Figure } from "./people.ts";
 import { idle, walk } from "./pose.ts";
-import { boards, city, hearts, plant, still, strip } from "./room.ts";
+import { boards, city, hearts, plant, sharp, still, strip } from "./room.ts";
 import { type Dancer, METRE } from "./stage.ts";
 
 /** Everything in the room that stays put. */
@@ -95,15 +95,29 @@ function scene(x: C2, w: number, h: number, c: string) {
 }
 
 /** The audition room, seen from the producer's chair. People come in one at a time: `walk` runs from 0 to 1. */
-export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { now?: Dancer; gone?: Dancer; walk: number; pose?: Pose; mood?: Mood; c: string }) {
-  still(x, `hall ${o.c}`, w, h, (y) => scene(y, w, h, o.c));
+export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { near?: number; now?: Dancer; gone?: Dancer; walk: number; pose?: Pose; mood?: Mood; c: string }) {
   const unit = Math.min(w / 270, (h * 0.9) / 800);
+  const ease = (v: number) => v * v * (3 - 2 * v);
+  // Leaning in: a fixed head-and-shoulders view, never anywhere else
+  const near = o.now ? ease(Math.max(0, Math.min(1, o.near ?? 0))) : 0;
+  const eyes = o.now ? (o.now.look.man ? 1.6 : 1.47) * o.now.look.tall : 0;
+  const base = METRE * unit;
+  const big = base * (Math.max(1, Math.min(h / 0.54, w / 0.56) / base)) ** near;
+  const from = h * 0.965 - eyes * base;
+  const eyeY = from + (h * 0.5 - from) * near;
+  const fine = sharp(x);
+  x.save();
+  const deep = 1 + near * 0.9;
+  x.translate(w / 2, eyeY);
+  x.scale(deep, deep);
+  x.translate(-w / 2, -from);
+  still(x, `hall ${o.c}`, w, h, (y) => scene(y, w, h, o.c), 0, fine);
+  x.restore();
   const list: Figure[] = [];
   const add = (d: Dancer, px: number, py: number, z: number, pose: Pose, mood: Mood) => {
     puff(x, px, py, 84 * unit * z, 15 * unit * z, "#4a2f4a", 0.5);
     list.push({ d, x: px, y: py, s: METRE * unit * z, pose, mood });
   };
-  const ease = (v: number) => v * v * (3 - 2 * v);
   const blink = (t * 0.9) % 4 < 0.12;
   if (o.gone && o.walk < 0.62) {
     // The last person leaves on the far side
@@ -113,11 +127,15 @@ export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { n
   if (o.now) {
     const u = ease(Math.max(0, Math.min(1, (o.walk - (o.gone ? 0.2 : 0)) / (o.gone ? 0.8 : 1))));
     const [px, py, z] = [w * (0.09 + u * 0.41), h * (0.63 + u * 0.335), 0.42 + u * 0.58];
-    if (u < 0.97) add(o.now, px, py, z, walk(t, 42 * (1 - u * u)), "smile");
+    if (near > 0) list.push({ d: o.now, x: w / 2, y: eyeY + eyes * big, s: big, pose: { ...(o.pose ?? idle(t, o.now.id % 5)), x: 0 }, mood: blink && (o.mood ?? "smile") === "smile" ? "blink" : (o.mood ?? "smile") });
+    else if (u < 0.97) add(o.now, px, py, z, walk(t, 42 * (1 - u * u)), "smile");
     else add(o.now, px, py, z, o.pose ?? idle(t, o.now.id % 5), blink && (o.mood ?? "smile") === "smile" ? "blink" : (o.mood ?? "smile"));
   }
   if (castReady()) people(x, w, h, dpr, list, t);
   else if (o.now) waiting(x, w, h);
+  if (near > 0.98) return;
+  x.save();
+  x.translate(0, near * h * 0.4);
   // Your desk, with your papers and your manager on it
   const top = h * 0.86;
   x.fillStyle = "rgba(110,40,90,0.2)";
@@ -163,4 +181,5 @@ export function hall(x: C2, w: number, h: number, dpr: number, t: number, o: { n
   x.fillText("PRODUCER", px, h * 0.919, pw * 0.86);
   const r = Math.min(h * 0.085, w * 0.1);
   budgie(x, w - r * 1.15, h * 0.915 - r * 1.1, r, t);
+  x.restore();
 }

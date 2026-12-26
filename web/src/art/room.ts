@@ -2,8 +2,10 @@ import { alpha, type C2, heart, light, lin, mix, puff, sheet } from "./kit.ts";
 
 /** Rooms do not move, so each is painted once for its size and colours. */
 const kept = new Map<string, HTMLCanvasElement>();
-export function still(x: C2, key: string, w: number, h: number, paint: (x: C2) => void, top = 0) {
-  const z = Math.min(2, Math.abs(x.getTransform?.().a ?? 1) || 1);
+/** How many pixels to paint for each point. */
+export const sharp = (x: C2) => Math.min(2, Math.abs(x.getTransform?.().a ?? 1) || 1);
+export function still(x: C2, key: string, w: number, h: number, paint: (x: C2) => void, top = 0, fine?: number) {
+  const z = fine ?? sharp(x);
   const id = `${key} ${w | 0} ${h | 0} ${z}`;
   let img = kept.get(id);
   if (!img) {
