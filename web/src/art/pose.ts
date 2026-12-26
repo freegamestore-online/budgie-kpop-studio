@@ -1,63 +1,82 @@
 import { type Pose, REST } from "./look.ts";
+import { type Feel, key, type Move, MOVES, SOLOS, through } from "./steps.ts";
 
-type Key = Partial<Pose>;
-export type Feel = "cute" | "power" | "cool" | "elegant";
-/** A move is four key poses, one to a beat. Every second time round it is danced in mirror image. */
-export type Move = { name: string; feel: Feel; keys: [Key, Key, Key, Key]; spin?: boolean };
+export { MOVES };
+export type { Feel };
 
-const wide = { lx: -36, rx: 36 };
-export const MOVES: Move[] = [
-  { name: "Halo", feel: "cute", keys: [{ la: 150, lf: 212, ra: 150, rf: 212, front: 0, nod: 5, x: 8 }, { la: 150, lf: 212, ra: 150, rf: 212, nod: -5, x: -8 }, { la: 60, lf: 128, ra: 60, rf: 128, y: 10, ...wide }, { la: 150, lf: 212, ra: 150, rf: 212, nod: 4 }] },
-  { name: "Northstar", feel: "power", keys: [{ la: 24, lf: 88, ra: 152, rf: 160, x: 10, lean: 4, ...wide }, { la: 20, lf: 70, ra: 60, rf: 84, y: 12, ...wide }, { la: 24, lf: 88, ra: 150, rf: 166, x: 12, lean: 5, nod: 6, ...wide }, { la: 10, lf: 30, ra: 20, rf: 10 }] },
-  { name: "Undertow", feel: "elegant", keys: [{ la: 92, lf: 108, ra: 70, rf: 52, x: -14, lean: -5 }, { la: 78, lf: 60, ra: 100, rf: 118, x: 14, lean: 5 }, { la: 96, lf: 116, ra: 66, rf: 44, x: -14, lean: -6, nod: -5 }, { la: 40, lf: 20, ra: 40, rf: 20 }] },
-  { name: "Dimple", feel: "cute", keys: [{ la: 40, lf: 176, ra: 14, rf: 10, nod: 8, x: 10, front: 1 }, { la: 14, lf: 10, ra: 40, rf: 176, nod: -8, x: -10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, y: 10, front: 1 }, { la: 40, lf: 174, ra: 40, rf: 174, nod: 6, front: 1 }] },
-  { name: "Orbit", feel: "elegant", spin: true, keys: [{ la: 70, lf: 80, ra: 70, rf: 80 }, { la: 30, lf: 118, ra: 30, rf: 118 }, { la: 30, lf: 118, ra: 30, rf: 118 }, { la: 128, lf: 140, ra: 30, rf: 12, ...wide }] },
-  { name: "Quake", feel: "power", keys: [{ la: 44, lf: 150, ra: 44, rf: 150, y: 26, lx: -40, rx: 40 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -30, rx: 30, ly: -34 }, { la: 44, lf: 150, ra: 44, rf: 150, y: 28, lx: -40, rx: 40, nod: 5 }, { la: 80, lf: 60, ra: 80, rf: 60, lx: -30, rx: 30, ry: -34 }] },
-  { name: "Ricochet", feel: "cool", keys: [{ la: 16, lf: 40, ra: 26, rf: 60, lean: -5, x: -10, y: 6, ...wide }, { la: 26, lf: 60, ra: 16, rf: 40, lean: 5, x: 10, y: 6, ...wide }, { la: 16, lf: 40, ra: 26, rf: 60, lean: -5, x: -10, y: 9, ...wide }, { la: 26, lf: 60, ra: 16, rf: 40, lean: 6, x: 12, nod: 6, ...wide }] },
-  { name: "Glide", feel: "cool", keys: [{ la: 60, lf: 96, ra: 22, rf: -20, x: -24, lx: -52, rx: 24, lean: 5 }, { la: 22, lf: 10, ra: 22, rf: 10, x: 0 }, { ra: 60, rf: 96, la: 22, lf: -20, x: 24, rx: 52, lx: -24, lean: -5 }, { la: 22, lf: 10, ra: 22, rf: 10 }] },
-  { name: "Lockstep", feel: "power", keys: [{ la: 26, lf: -78, ra: 26, rf: -78, lean: -2, ...wide }, { la: 26, lf: -78, ra: 26, rf: -78, nod: 8, ...wide }, { la: 96, lf: 96, ra: 96, rf: 96, y: 14, ...wide }, { la: 26, lf: -78, ra: 26, rf: -78, ...wide }] },
-  { name: "Snapshot", feel: "cute", keys: [{ la: 34, lf: 168, lv: 1, ra: 48, rf: -42, nod: 7, x: 6, front: 1 }, { la: 34, lf: 160, lv: 1, ra: 48, rf: -42, nod: -5, y: 8, front: 1 }, { ra: 34, rf: 168, rv: 1, la: 48, lf: -42, nod: -7, x: -6, front: 1 }, { ra: 34, rf: 160, rv: 1, la: 48, lf: -42, nod: 5, y: 8, front: 1 }] },
-  { name: "Liftoff", feel: "power", keys: [{ y: 24, la: 20, lf: 30, ra: 20, rf: 30, ...wide }, { y: -54, la: 124, lf: 130, ra: 124, rf: 130, lx: -48, rx: 48, ly: -54, ry: -54 }, { y: 22, la: 60, lf: 100, ra: 60, rf: 100, ...wide }, { la: 124, lf: 130, ra: 124, rf: 130, ...wide }] },
-  { name: "Brushstroke", feel: "elegant", keys: [{ la: 118, lf: 134, ra: 14, rf: 40, lean: 6, x: -12 }, { la: 70, lf: 40, ra: 30, rf: 80, lean: 0 }, { la: 14, lf: 40, ra: 118, rf: 134, lean: -6, x: 12 }, { la: 30, lf: 80, ra: 70, rf: 40, y: 8 }] },
-  { name: "Ripple", feel: "cool", keys: [{ la: 92, lf: 70, ra: 30, rf: 60, x: -10, nod: -5, ...wide }, { la: 78, lf: 104, ra: 60, rf: 84, y: 6, ...wide }, { la: 60, lf: 84, ra: 78, rf: 104, y: 6, nod: 5, ...wide }, { la: 30, lf: 60, ra: 92, rf: 70, x: 10, nod: 5, ...wide }] },
-  { name: "Kickback", feel: "power", keys: [{ la: 70, lf: 110, ra: 70, rf: 110, x: -8 }, { la: 100, lf: 100, ra: 40, rf: 20, x: -12, rx: 66, ry: -56, lean: -7 }, { la: 70, lf: 110, ra: 70, rf: 110, x: 8 }, { ra: 100, rf: 100, la: 40, lf: 20, x: 12, lx: -66, ly: -56, lean: 7 }] },
-];
-
-function swap(q: Pose): Pose {
-  return { ...q, x: -q.x, lean: -q.lean, nod: -q.nod, la: q.ra, lf: q.rf, ra: q.la, rf: q.lf, lx: -q.rx, ly: q.ry, rx: -q.lx, ry: q.ly, lv: q.rv, rv: q.lv, lq: q.rq, rq: q.lq };
+const wave = (b: number) => (1 - Math.cos(b * Math.PI * 2)) / 2;
+const ease = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+/** Knees, chest and shoulders keep the beat under every move. */
+function groove(q: Pose, b: number, big = 1): Pose {
+  const g = Math.cos((b - 0.08) * Math.PI);
+  q.y += (9 - wave(b) * 10) * big;
+  q.twist += g * 4 * big;
+  q.hip += g * 1.6 * big;
+  q.lean -= g * 1.2 * big;
+  q.tip += (1 - wave(b - 0.12)) * 3 * big;
+  return q;
 }
-const KEYS = Object.keys(REST) as (keyof Pose)[];
-/** Where a dancer is on a given beat. They hit each pose sharply, then breathe until the next. */
-export function dance(move: Move, beat: number): Pose {
-  const b = Math.max(0, beat);
-  const at = (i: number) => {
-    const q = { ...REST, ...move.keys[((i % 4) + 4) % 4]! };
-    return Math.floor(i / 4) % 2 ? swap(q) : q;
-  };
-  const i = Math.floor(b);
-  // Each move is held for a moment, then flows on and lands on the next beat
-  const u = Math.max(0, Math.min(1, (b - i - 0.3) / 0.7));
-  const e = u * u * (3 - 2 * u);
-  const from = at(i);
-  const to = at(i + 1);
-  const out = { ...REST };
-  for (const k of KEYS) out[k] = from[k] + (to[k] - from[k]) * e;
-  out.front = from.front + (to.front - from.front) * e;
-  // Hips, chest and feet keep the beat under every move
-  const g = Math.cos(b * Math.PI);
-  out.y += 5 + Math.sin((b - i) * Math.PI) * 9;
-  out.hip += g * 4.5;
-  out.x += g * 5;
-  out.twist += g * 7;
-  out.look += g * 4;
-  out.lz += 6 + g * 11;
-  out.rz += 6 - g * 11;
-  if (!to.ly && !to.ry && !from.ly && !from.ry) out[i % 2 ? "ly" : "ry"] -= Math.max(0, Math.sin((b - i) * Math.PI)) * 9;
-  if (move.spin) {
-    const s = b % 4;
-    out.turn = s < 1 ? 0 : s < 3 ? ((s - 1) / 2) * Math.PI * 2 : 0;
+export type Count = { q: Pose; feel: Feel };
+/** Dance whatever `at` asks for on each count. */
+export const steps = (at: (i: number) => Count, beat: number): Pose => { const b = Math.max(0, beat); return groove(through(at, b), b, at(Math.floor(b)).feel === "elegant" ? 0.6 : 1); };
+export const count = (m: Move, i: number, flip = false): Count => ({ q: key(m, i, flip), feel: m.feel });
+/** One move, over and over. */
+export const dance = (move: Move, beat: number): Pose => steps((i) => count(move, i), beat);
+
+/** What goes wrong in a stretch of eight counts: nothing, a late start, the wrong way, a forgotten move or a stumble. */
+export type Slip = 0 | 1 | 2 | 3 | 4;
+const luck = (a: number, b: number) => (Math.imul(a * 7919 + b * 104729 + 31, 2654435761) >>> 12) % 1000 / 1000;
+/** Weak dancers slip up again and again, good ones hardly ever. `skill` runs from 0 to 1. */
+export function slip(id: number, block: number, skill: number): Slip {
+  const odds = skill < 0.36 ? 0.8 : skill < 0.5 ? 0.45 : skill < 0.6 ? 0.18 : skill < 0.72 ? 0.05 : 0;
+  return luck(id, block) < odds ? ((1 + ((id * 3 + block) % 4)) as Slip) : 0;
+}
+/** From 0 to 1 and back, up between `a` and `b`, down between `c` and `d`. */
+const hump = (v: number, a: number, b: number, c: number, d: number) => ease((v - a) / (b - a)) * (1 - ease((v - c) / (d - c)));
+const blend = (p: Pose, q: Pose, k: number): Pose => { if (k < 0.001) return p; const o = { ...p }; for (const n of Object.keys(p) as (keyof Pose)[]) o[n] = p[n] + (q[n] - p[n]) * k; return o; };
+/** A slip as it looks from the seats. `f` is where we are in the eight counts, `step` how far the dancer strays to the side. */
+export function trip(kind: Slip, dance: (beat: number) => Pose, b: number, f: number, t: number, id: number): { pose: Pose; step: number; oops: boolean } {
+  const way = id % 2 ? 1 : -1;
+  if (kind === 1) {
+    // Still standing there while the others are off, then two counts behind
+    const k = hump(f, -0.4, 0.2, 1.8, 2.5);
+    const late = 2 * hump(f, 0, 0.3, 6.2, 8);
+    return { pose: blend(dance(b - late), { ...idle(t, 0), look: way * 34, twist: way * 8 }, k), step: 0, oops: f > 0.6 && f < 3.4 };
   }
-  return out;
+  if (kind === 2) {
+    // Turns round and sets off the wrong way, sees it, and hurries back
+    const k = hump(f, 0.8, 2, 3.8, 5);
+    const pose = dance(b);
+    return { pose: { ...pose, yaw: pose.yaw + way * 165 * k, look: pose.look + way * 30 * hump(f, 2.4, 3, 3.8, 4.6) }, step: way * 125 * hump(f, 1, 2.6, 3.9, 5.4), oops: f > 2.6 && f < 5.4 };
+  }
+  if (kind === 3) {
+    // The next move is gone: stops, looks left and right for help
+    const k = hump(f, 0.8, 1.4, 5.4, 6.4);
+    const lost: Pose = { ...idle(t, 0), look: Math.sin((f - 1.2) * 1.9) * 40, twist: Math.sin((f - 1.2) * 1.9) * 12, yaw: Math.sin((f - 1.2) * 1.9) * 42, arms: 1, lo: -0.14, lu: 0.46, lt: 0.2, le: 1, ro: 0.2, ru: -0.94, rt: 0.1, re: 0.2, tip: 4 };
+    return { pose: blend(dance(b), lost, k), step: 0, oops: k > 0.5 };
+  }
+  if (kind === 4) {
+    // One foot catches the other: arms out for balance, two quick steps, and back in
+    const k = hump(f, 1.2, 1.6, 3.4, 4.8);
+    // Tips one way, catches it, tips a little the other way
+    const sway = Math.cos((f - 1.7) * 2.1);
+    const wob = Math.sin(f * 9) * 0.34;
+    const off: Pose = { ...REST, arms: 1, x: way * 48 * sway, y: 42, lean: way * 30 * sway, bow: 24, nod: -way * 14 * sway, look: way * 6, tip: 12, lx: way < 0 ? -78 : -4, rx: way < 0 ? 4 : 78, ly: way < 0 ? 0 : -52, ry: way < 0 ? -52 : 0, lo: 0.92, lu: 0.34 + wob, lt: 0.2, le: 1, ro: 0.92, ru: 0.34 - wob, rt: 0.2, re: 1, grip: 0 };
+    return { pose: blend(dance(b), off, k), step: way * 95 * hump(f, 1.2, 2, 3.6, 5.2), oops: f > 1.4 && f < 5 };
+  }
+  return { pose: dance(b), step: 0, oops: false };
+}
+/** Feet for crossing the floor. `v` is speed across and towards the back, in points a second. */
+export function travel(q: Pose, vx: number, vz: number, t: number, id: number): Pose {
+  const v = Math.hypot(vx, vz * 1.2);
+  const k = ease(v / 260);
+  if (k < 0.01) return q;
+  const g = t * 9.5 + id;
+  const [a, b] = [Math.sin(g), Math.cos(g)];
+  const [ax, az] = [vx / v, -vz / v];
+  const n = 40 * k;
+  const to = (v0: number, v1: number) => v0 + (v1 - v0) * k;
+  return { ...q, lx: to(q.lx, -17 + a * n * ax), rx: to(q.rx, 17 - a * n * ax), lz: to(q.lz, a * n * az), rz: to(q.rz, -a * n * az), ly: to(q.ly, -Math.max(0, b) * 24), ry: to(q.ry, -Math.max(0, -b) * 24), y: to(q.y, 4 + Math.abs(a) * 6), yaw: q.yaw + ax * 16 * k, x: to(q.x, 0) };
 }
 /** Ways to stand: weight on one leg, a hand on the hip, hands together, or holding an arm. */
 const STANCES: Partial<Pose>[] = [
@@ -138,17 +157,15 @@ export function slots(form: number, n: number, t = 0): [number, number][] {
   return out.map(([x, z]) => [(x - mid) * 1.22, z * deep]);
 }
 
-/** Someone's own try at a move. Beginners come in late, move small and now and then lose their place. */
-export function attempt(moves: number[], b: number, skill: number, id: number, t: number): Pose {
-  const rest = idle(t, 0);
-  const miss = Math.max(0, 1 - skill / 0.5);
-  const luck = (Math.imul(id * 31 + Math.floor(b / 2) * 17 + 5, 2654435761) >>> 24) / 256;
-  const lost = luck < miss * 0.55;
-  const at = Math.max(0, b - miss * 0.7 - (1 - skill) * 0.12 - (lost ? 1.5 : 0));
-  const p = dance(MOVES[moves[Math.floor(at / 8) % moves.length]!]!, at);
-  const k = Math.min(1, 0.5 + skill * 0.65) * (lost ? 0.55 : 1);
-  const q = { ...p };
-  for (const n of ["la", "lf", "ra", "rf", "lx", "ly", "rx", "ry", "x", "y", "lean", "nod", "lz", "rz", "hip", "twist", "look"] as const) q[n] = rest[n] + (p[n] - rest[n]) * k;
-  q.lean += Math.sin(b * 2.3 + id) * miss * 3.5;
-  return q;
+/** Someone's own try at a routine: two moves and a part nobody else has, danced as well as they can. */
+export function attempt(moves: number[], b: number, skill: number, id: number, t: number): { pose: Pose; step: number; oops: boolean } {
+  const list = [MOVES[moves[0]!]!, SOLOS[id % SOLOS.length]!, MOVES[moves[1 % moves.length]!]!, MOVES[(moves[0]! + 5) % MOVES.length]!];
+  const go = (v: number) => {
+    const p = steps((i) => count(list[Math.floor(Math.max(0, i) / 8) % list.length]!, Math.max(0, i) % 8, id % 2 > 0), v);
+    // Beginners dance smaller and less sure of themselves
+    return blend({ ...idle(t, 0), arms: p.arms }, p, Math.min(1, 0.62 + skill * 0.55));
+  };
+  const block = Math.floor(Math.max(0, b) / 8);
+  const kind = b < 0 ? 0 : slip(id, block, skill);
+  return trip(kind, go, b, b - block * 8, t, id);
 }

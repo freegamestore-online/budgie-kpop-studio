@@ -1,7 +1,7 @@
 // Loads the 3D cast in the browser and paints people into the game's flat pictures.
 import { flow } from "./flow.ts";
 import { rgb, sheet, type C2 } from "./kit.ts";
-import { type Figure, draw, ready } from "./people.ts";
+import { type Figure, draw, grasp, ready } from "./people.ts";
 import { Stage3 } from "./gl.ts";
 import { Soft } from "./soft.ts";
 
@@ -100,7 +100,7 @@ export function people(x: C2, w: number, h: number, dpr: number, list: Figure[],
   gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  draw(stage, w, h, live || !list[0]!.still ? list.map((f) => ({ ...f, pose: flow(f.d.id, f.pose, began) })) : list, t);
+  draw(stage, w, h, live || !list[0]!.still ? list.map((f) => ({ ...f, pose: flow(f.d.id, f.pose, began, f.sure) })) : list, t);
   soft?.show(to);
   if (live) {
     const end = performance.now();
@@ -108,6 +108,8 @@ export function people(x: C2, w: number, h: number, dpr: number, list: Figure[],
   }
   x.drawImage(to, 0, 0, pw, ph, 0, 0, w, h);
 }
+/** Where a person's hand is in the picture. "l" is the viewer's left when they face you. */
+export const handOf = (f: Figure, side: "l" | "r"): [number, number] => (stage ? grasp(stage, f, side) : [f.x, f.y]);
 const kept = new Map<string, HTMLCanvasElement>();
 /** Still pictures, such as faces on cards, are painted once and kept. */
 export function photo(x: C2, w: number, h: number, dpr: number, f: Figure) {

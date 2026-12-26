@@ -1,9 +1,11 @@
 import { castReady, people, photo, waiting } from "./cast.ts";
-import { backdrop, type Cover, type Logo, logo, robot, type Stick, stick } from "./goods.ts";
+import { backdrop, type Cover, type Logo, logo, type Stick } from "./goods.ts";
 import { type Mood, type Pose, REST } from "./look.ts";
 import { alpha, type C2, heart, light, lin, mix, puff, sheet } from "./kit.ts";
+import { crowd } from "./crowd.ts";
 import type { Figure, Person } from "./people.ts";
-import { dance, idle, MOVES, slots, posed } from "./pose.ts";
+import { idle, slots, posed } from "./pose.ts";
+import { type Line, plan, troupe } from "./troupe.ts";
 
 export type Dancer = Person;
 export type Show = {
@@ -17,6 +19,12 @@ export type Show = {
   name?: string;
   stick?: Stick;
   fans: number;
+  /** Who sings when. Without it, everyone dances together. */
+  lines?: Line[];
+  /** How well each one dances, from 0 to 1. With it, weak dancers slip up. */
+  skill?: number[];
+  /** Which time they perform it, so the slips aren't the same again. */
+  take?: number;
 };
 /** Points to a metre: a person is about 660 points tall. */
 export const METRE = 400;
@@ -68,27 +76,42 @@ function screen(o: Show, w: number, h: number): HTMLCanvasElement {
   wall = { key, img };
   return img;
 }
-/** One frame of a performance. beat counts from the start of the song; lead is who is singing. */
-export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: number, beat: number, lead: number[], heat: number) {
-  const floor = h * 0.8;
-  const hit = 1 - (beat % 1);
-  x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#d9c6f7"], [0.7, mix("#ffd0e6", o.c1, 0.18)], [1, "#c9b2ee"]]);
+/** One frame of a performance. beat counts from the start of the song. */
+export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: number, beat: number, heat: number) {
+  const ids = o.cast.map((d) => d.id);
+  const p = plan(ids, o.form, o.lines ?? [], w > h * 0.9);
+  const now = performance.now() / 1000;
+  const who = troupe(p, ids, o.moves, beat, t, now, o.skill, o.take);
+  // The picture is wide enough for every place anyone will stand in during the song
+  const packed = o.fans > 0;
+  const base = h * (packed ? 0.87 : 0.93);
+  const s = Math.min(w / ((p.half + 165) * 2), (base - h * 0.04) / (735 + (p.deep - p.near) * 0.42));
+  const rise = Math.max(0.42, Math.min(0.72, ((base - h * 0.06) / s - 735) / Math.max(1, p.deep - p.near)));
+  // Where there is room to the sides, they use it
+  const wide = Math.max(1, Math.min(1.7, (w / 2 / s - 165) / Math.max(1, p.half)));
+  const back = base - (p.deep - p.near) * s * rise;
+  const floor = Math.min(base - h * 0.14, back - h * 0.03);
+  const hit = beat < 0 ? 0 : (1 - (beat % 1)) ** 2;
+  x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#cdb6f2"], [0.7, mix("#ffc6e0", o.c1, 0.18)], [1, "#b99fe4"]]);
   x.fillRect(0, 0, w, h);
-  const sh = floor - h * 0.16;
+  const sh = floor - h * 0.05;
   const sw = Math.min(w * 0.94, sh * 2.4);
   x.drawImage(screen(o, sw, sh), (w - sw) / 2, h * 0.03, sw, sh);
   x.strokeStyle = alpha("#ffffff", 0.75 + hit * 0.25);
   x.lineWidth = 4;
   x.strokeRect((w - sw) / 2, h * 0.03, sw, sh);
-  x.fillStyle = lin(x, 0, floor - h * 0.13, 0, h, [[0, mix("#f9d4ea", o.c2, 0.15)], [0.5, mix("#e2c4f0", o.c1, 0.2)], [1, "#b79be0"]]);
-  x.fillRect(0, floor - h * 0.13, w, h);
+  x.fillStyle = lin(x, 0, floor, 0, h, [[0, mix("#f4c9e4", o.c2, 0.15)], [0.5, mix("#d6b3ea", o.c1, 0.2)], [1, "#9d7fcf"]]);
+  x.fillRect(0, floor, w, h - floor);
+  // The room dims a little when someone has the light to themselves
+  const alone = Math.max(0, ...who.map((d) => d.glow));
+  x.fillStyle = alpha("#4b2a86", 0.26 * alone);
+  x.fillRect(0, 0, w, h);
   // Moving beams
-  x.save();
   for (let i = 0; i < 6; i++) {
     const a = Math.sin(t * 0.8 + i * 1.3) * 0.38;
     const px = (w * (i + 0.5)) / 6;
     const col = i % 2 ? o.c1 : o.c2;
-    x.fillStyle = lin(x, px, 0, px + Math.sin(a) * h, h, [[0, alpha(light(col, 0.75), 0.5 + heat * 0.2)], [1, alpha("#ffffff", 0)]]);
+    x.fillStyle = lin(x, px, 0, px + Math.sin(a) * h, h, [[0, alpha(light(col, 0.75), (0.42 + heat * 0.2) * (1 - alone * 0.45))], [1, alpha("#ffffff", 0)]]);
     x.beginPath();
     x.moveTo(px - 3, 0);
     x.lineTo(px + 3, 0);
@@ -96,7 +119,6 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
     x.lineTo(px + Math.sin(a) * h - w * 0.07, h * 0.9);
     x.fill();
   }
-  x.restore();
   // Hearts drift down, and more of them when the room is loud
   for (let i = 0; i < (heat > 0.6 ? 26 : 9); i++) {
     x.fillStyle = ["#ff9cc8", light(o.c2, 0.45), "#ffffff"][i % 3]!;
@@ -106,34 +128,31 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
     heart(x, 0, 0, 4 + (i % 3) * 1.5);
     x.restore();
   }
-  // Dancers: whoever sings steps to the front
-  const n = o.cast.length;
-  const pos = slots(o.form, n, t);
-  const order = [...o.cast.keys()].sort((a, b) => Number(lead.includes(o.cast[b]!.id)) - Number(lead.includes(o.cast[a]!.id)) || a - b);
-  const s = frame(pos, w, floor - h * 0.05, 760);
-  const mv = MOVES[o.moves[Math.floor(beat / 8) % Math.max(1, o.moves.length)] ?? 0] ?? MOVES[0]!;
-  const list: Figure[] = order
-    .map((who, k) => ({ d: o.cast[who]!, p: pos[k]!, who }))
-    .sort((a, b) => b.p[1] - a.p[1])
-    .map(({ d, p, who }) => {
-      const z = s * (1 - p[1] * 0.0006);
-      const [px, py] = [w / 2 + p[0] * s, floor + h * 0.05 - p[1] * s * 0.62];
-      const on = lead.includes(d.id);
-      puff(x, px, py, 84 * z, 17 * z, on ? "#ffffff" : "#4a2a72", on ? 0.75 : 0.4);
-      const blink = (t + who * 1.37) % 3.7 < 0.1;
-      return { d, x: px, y: py, s: METRE * z, pose: beat < 0 ? idle(t, who) : dance(mv, beat + (who % 3) * 0.03), mood: on ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : beat % 16 > 14 ? "joy" : "smile" };
-    });
+  const at = who.map((d, i) => {
+    const z = s * (1 - (d.z - p.near) * 0.00022);
+    return { d, i, z, px: w / 2 + d.x * s * wide, py: base - (d.z - p.near) * s * rise };
+  }).sort((a, b) => b.d.z - a.d.z);
+  // A spotlight follows whoever sings
+  for (const { d, z, px, py } of at) if (d.glow > 0.02) {
+    const from = w / 2 + (px - w / 2) * 0.35;
+    x.fillStyle = lin(x, from, 0, px, py, [[0, alpha("#fffdf2", 0.62 * d.glow)], [0.75, alpha("#fff6dc", 0.3 * d.glow)], [1, alpha("#fff6dc", 0.12 * d.glow)]]);
+    x.beginPath();
+    x.moveTo(from - 7, 0);
+    x.lineTo(from + 7, 0);
+    x.lineTo(px + 175 * z, py);
+    x.ellipse(px, py, 175 * z, 46 * z, 0, 0, Math.PI);
+    x.fill();
+    x.fillStyle = alpha("#fffbea", 0.62 * d.glow);
+    x.beginPath();
+    x.ellipse(px, py, 175 * z, 46 * z, 0, 0, 7);
+    x.fill();
+  }
+  const list: Figure[] = at.map(({ d, i, z, px, py }) => {
+    puff(x, px, py, 84 * z, 17 * z, "#4a2a72", 0.42);
+    const blink = (t + i * 1.37) % 3.7 < 0.1;
+    return { d: o.cast[i]!, x: px, y: py, s: METRE * z, pose: d.pose, sure: beat >= 0 && !o.skill, mood: d.oops ? "sad" : d.sings ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : beat % 16 > 14 ? "joy" : "smile" };
+  });
   if (castReady()) people(x, w, h, dpr, list, t);
   else waiting(x, w, h);
-  // The robot crowd and their lights
-  const rows = 2;
-  const r = Math.max(7, w / 34);
-  const cnt = Math.ceil(w / (r * 2.7));
-  for (let j = 0; j < rows; j++) for (let i = 0; i <= cnt; i++) {
-    if (((i * 7 + j * 3) % 10) / 10 > o.fans) continue;
-    const cx = i * r * 2.7 + (j ? r * 1.3 : 0);
-    const cy = h - r * (1.5 - j * 1.25);
-    if (o.stick) stick(x, o.stick, cx + r * 1.1 + Math.sin(beat * Math.PI + i) * r * 0.45, cy - r * 1.9 - Math.abs(Math.sin(beat * Math.PI)) * r * 0.5, r * 0.52, 0.8, o.logo);
-    robot(x, cx, cy, r * 0.86, o.c1, i + j, t * 2);
-  }
+  if (packed) crowd(x, w, h, dpr, t, beat < 0 ? t * 1.4 : beat, { size: Math.max(70, Math.min(150, METRE * s * 0.72)), full: o.fans, loud: heat, light: o.stick, logo: o.logo });
 }
