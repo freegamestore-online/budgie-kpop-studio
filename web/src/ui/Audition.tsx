@@ -179,7 +179,9 @@ function Room({ who }: { who?: number }) {
               if (!step && !again && hi > 0 && hi < 1) pose = bow(hi);
               if (step === 2 && b >= 0) {
                 const first = i.id * 3;
-                pose = attempt([first % MOVES.length, (first + 1) % MOVES.length], b, skill, i.id, t);
+                const v = attempt([first % MOVES.length, (first + 1) % MOVES.length], b, skill, i.id, t);
+                pose = { ...v.pose, x: v.pose.x + v.step * 0.5 };
+                if (v.oops) mood = "sad";
               } else if (step === 1 && b >= 0) {
                 const g = Math.sin((b * Math.PI) / 2);
                 // Arms loose, opening a little with the song
