@@ -3,10 +3,11 @@ import { ACCS, BOTTOMS, COATS, type Fit, PATS, SHOES, TOPS } from "../art/look.t
 import { HAIRS } from "../art/look.ts";
 import { type C2, dark, light, lin } from "../art/kit.ts";
 import { FORMS, MOVES } from "../art/pose.ts";
+import { place } from "../art/sets.ts";
 import { type Dancer, lineup, perform, portrait } from "../art/stage.ts";
 import { type Kind, type Player, play, stop, tap } from "../audio/synth.ts";
 import { CONCEPTS, GENRES, LINES } from "../game/data.ts";
-import { crew, danceScore, dress, type Era, type Group, HAIR_COLOURS, hairFor, helpDance, helpSong, helpStyle, type Idol, LIPS, pick, SHADOWS, songName, songScore, type State, styleScore, tune, beatOf } from "../game/engine.ts";
+import { crew, danceScore, dress, type Era, front, type Group, HAIR_COLOURS, hairFor, helpDance, helpSong, type Idol, LIPS, pick, SHADOWS, songName, songScore, type State, styleScore, tune, beatOf } from "../game/engine.ts";
 import { useQuiet } from "./Cast.tsx";
 import { Art, Btn, cast, Colour, Dots, Face, Field, Pick, room, Screen, step, Tabs, useGame, useGroup } from "./kit.tsx";
 
@@ -104,7 +105,7 @@ export function SongRoom({ id }: { id: number }) {
             />
           </div>
         ) : (
-          <Art live label={`${g.name} recording`} draw={(x, w, h, dpr, t) => { room(x, w, h, dark(g.c1, 0.35), light(g.c2, 0.4)); lineup(x, cast(m, g.era.fits), w, h, dpr, t, 0, on && now() % 1 < 0.6 ? "sing" : "smile", 0.96); }} />
+          <Art live label={`${g.name} recording`} draw={(x, w, h, dpr, t) => { room(x, w, h, dark(g.c1, 0.35), light(g.c2, 0.4)); lineup(x, cast(front(m, g.leader), g.era.fits), w, h, dpr, t, 0, on && now() % 1 < 0.6 ? "sing" : "smile", 0.96); }} />
         )
       }
     >
@@ -176,7 +177,7 @@ export function DanceRoom({ id }: { id: number }) {
         <Art
           live
           label={`${g.name} practising ${MOVES[e.moves[slot]!]!.name}`}
-          draw={(x, w, h, dpr, t) => perform(x, { cast: cast(m, e.fits), moves: [e.moves[slot]!], form: e.form, c1: g.c1, c2: g.c2, fans: 0 }, w, h, dpr, t, on && player.current ? Math.max(0, player.current.beat()) : t * 2, [], 0.3)}
+          draw={(x, w, h, dpr, t) => perform(x, { cast: cast(m, e.fits), moves: [e.moves[slot]!], form: e.form, c1: g.c1, c2: g.c2, fans: 0 }, w, h, dpr, t, on && player.current ? Math.max(0, player.current.beat()) : t * 2, 0.3)}
         />
       }
     >
@@ -191,10 +192,10 @@ export function DanceRoom({ id }: { id: number }) {
 }
 
 const CATS = ["Hair", "Makeup", "Top", "Jacket", "Bottom", "Shoes", "Extra", "Pattern"] as const;
-export function StyleRoom({ id }: { id: number }) {
-  const { g, set, m, back } = useEra(id);
-  const [who, setWho] = useState(0);
-  const [cat, setCat] = useState(2);
+export function StyleRoom({ id, who: first }: { id: number; who?: number }) {
+  const { g, set, m, back, go } = useEra(id);
+  const [who, setWho] = useState(() => Math.max(0, m.findIndex((i) => i.id === first)));
+  const [cat, setCat] = useState(first ? 0 : 2);
   const [all, setAll] = useState(false);
   if (!g) return null;
   const i = m[who % m.length]!;
@@ -220,8 +221,8 @@ export function StyleRoom({ id }: { id: number }) {
             live
             label={all ? `${g.name} together` : `${i.n} in the dressing room`}
             draw={(x, w, h, dpr, t) => {
-              room(x, w, h, c.cols[0]![0], "#fdeaf4");
-              if (all) lineup(x, cast(m, g.era.fits), w, h, dpr, t, 0, "smile");
+              place(x, w, h, g.era.concept, c.cols[0]!);
+              if (all) lineup(x, cast(front(m, g.leader), g.era.fits), w, h, dpr, t, 0, "smile");
               else if (zoom) portrait(x, me, w, h, dpr, "smile", 0.94);
               else {
                 x.fillStyle = lin(x, w * 0.2, 0, w * 0.8, h, [[0, "rgba(255,255,255,0.75)"], [1, "rgba(255,255,255,0.25)"]]);
@@ -253,7 +254,7 @@ export function StyleRoom({ id }: { id: number }) {
       <div className="grid grid-cols-3 gap-1">
         {cat === 0 ? <Btn kind="line" onClick={() => wear({ tipC: f.tipC ? "" : g.c2 })}>{f.tipC ? "Plain ends" : "Colour the ends"}</Btn> : <Btn kind="line" onClick={() => set((e) => { for (const o of m) e.fits[o.id] = { ...e.fits[o.id]!, c1: f.c1, c2: f.c2, c3: f.c3 }; })}>Colours to all</Btn>}
         <Btn kind="line" onClick={() => set((e, d) => { e.fits[i.id] = dress(d, i, e.concept); })}>Surprise me</Btn>
-        <Btn kind="line" onClick={() => { set((_, d, x) => helpStyle(d, x)); setAll(true); }}>House stylist</Btn>
+        {g.era.result ? null : <Btn kind="line" onClick={() => go({ k: "stylist", id })}>Ask the stylist</Btn>}
       </div>
     </Screen>
   );
