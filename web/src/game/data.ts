@@ -65,6 +65,25 @@ export const CONCEPTS: Concept[] = [
   { n: "Royal", d: "Palace gates and gold braid", genres: [5, 1, 2], feel: "elegant", cols: [["#f4efe2", "#7a1f3d", "#d8b04c"], ["#24386b", "#f2ead6", "#d8b04c"]], tops: [4, 1, 6], coats: [6, 4, 1], bottoms: [3, 0], accs: [9, 7, 0] },
   { n: "Summer", d: "Beach party until sunset", genres: [0, 3], feel: "cute", cols: [["#ff7f6b", "#ffe9b8", "#2bb7b3"], ["#ffd24a", "#ffffff", "#ff5f8a"]], tops: [0, 7, 1], coats: [0, 5], bottoms: [1, 2, 5], accs: [8, 4, 2] },
   { n: "Dreamy", d: "Clouds, lace and starlight", genres: [5, 0, 2], feel: "elegant", cols: [["#cdb8f2", "#fff5fb", "#8f7ad1"], ["#f7c9d9", "#ffffff", "#b58ad6"]], tops: [4, 2, 6], coats: [0, 4, 1], bottoms: [3, 2], accs: [5, 9, 7] },
+  // New ones only go at the end: a saved group remembers its concept by number
+  { n: "Bold", d: "Big colours, bigger steps", genres: [1, 3, 4], feel: "power", cols: [["#d81e3a", "#17151c", "#ffd23f"], ["#ff4d1c", "#ffffff", "#17151c"]], tops: [3, 0, 6], coats: [3, 2, 6], bottoms: [4, 0, 5], accs: [2, 7, 6] },
+  { n: "Monster", d: "Playful beasts, giant moon", genres: [1, 4], feel: "power", cols: [["#2e1f4a", "#7be03c", "#ff5fa8"], ["#1f3b36", "#ff7a2f", "#d8c7ff"]], tops: [3, 2, 0], coats: [3, 4, 2], bottoms: [4, 0, 1], accs: [8, 3, 6] },
+  { n: "Soft light", d: "Morning sun, thin curtains", genres: [5, 0], feel: "elegant", cols: [["#fdf3e7", "#cfe3f7", "#f6c9b8"], ["#e4efd6", "#ffffff", "#b9cc92"]], tops: [4, 1, 2, 5], coats: [0, 4, 1], bottoms: [3, 2, 0], accs: [5, 0, 7] },
+  { n: "Sea breeze", d: "An empty beach, warm wind", genres: [0, 5, 3], feel: "elegant", cols: [["#bfe6ea", "#ffffff", "#e8c48c"], ["#f7f0df", "#7cc4c9", "#ff9f7a"]], tops: [1, 4, 0], coats: [0, 5], bottoms: [3, 6, 1], accs: [8, 0, 7] },
+  { n: "Match day", d: "Full stands, last minute", genres: [3, 0, 4], feel: "cool", cols: [["#1d4ed8", "#ffffff", "#ffce1f"], ["#d7263d", "#ffffff", "#1b1f33"]], tops: [7, 0, 3], coats: [2, 0], bottoms: [5, 6, 2], accs: [2, 0, 3] },
+  { n: "Snow day", d: "Warm coats, quiet streets", genres: [5, 2], feel: "elegant", cols: [["#eaf2ff", "#9db7e0", "#c2324a"], ["#f5efe6", "#2f5d50", "#d9a441"]], tops: [2, 5, 3], coats: [4, 0, 1], bottoms: [0, 3, 1], accs: [1, 7, 0] },
+  { n: "Star travel", d: "Silver suits, far planets", genres: [2, 3, 1], feel: "cool", cols: [["#dfe6f5", "#6a4df5", "#9ff0e0"], ["#151a3a", "#c7d2ff", "#ff8bd0"]], tops: [6, 2, 7], coats: [6, 0, 3], bottoms: [0, 5, 4], accs: [6, 3, 4] },
+  { n: "Storybook", d: "A map and a talking fox", genres: [0, 5, 2], feel: "cute", cols: [["#b5523b", "#f6e3c0", "#3f6b4c"], ["#6b4fa0", "#f7e9c9", "#e08aa6"]], tops: [5, 4, 1], coats: [1, 4, 6], bottoms: [2, 3, 0], accs: [1, 5, 9] },
+];
+/** What you can ask the stylist for. Together: one outfit for all, with small changes. */
+export type Taste = { n: string; d: string; together?: boolean; tops: number[]; coats: number[]; bottoms: number[]; shoes: number[]; accs: number[]; pats: number[] };
+export const TASTES: Taste[] = [
+  { n: "Matching", d: "One outfit for all, with small changes", together: true, tops: [], coats: [], bottoms: [], shoes: [], accs: [], pats: [0] },
+  { n: "All different", d: "The same colours, but nobody dressed alike", tops: [], coats: [], bottoms: [], shoes: [], accs: [], pats: [0, 0, 1, 2, 4, 7] },
+  { n: "Relaxed", d: "Loose tees, hoodies and jeans", tops: [0, 3, 5], coats: [0, 5, 2], bottoms: [1, 4, 6], shoes: [0, 1], accs: [2, 8, 0], pats: [0, 0, 1, 8] },
+  { n: "Smart", d: "Shirts, blazers and polished shoes", tops: [1, 2, 4], coats: [1, 6, 4], bottoms: [0, 3, 2], shoes: [2, 3], accs: [1, 7, 0], pats: [0, 0, 2] },
+  { n: "Sparkly", d: "Sequins and glitter for the big stage", tops: [6, 2, 4], coats: [0, 6], bottoms: [0, 3, 2], shoes: [3, 4], accs: [7, 9, 0], pats: [6, 4, 0] },
+  { n: "Sporty", d: "Jerseys, track trousers and sneakers", tops: [7, 0, 3], coats: [2, 0], bottoms: [5, 6, 4], shoes: [0], accs: [2, 3, 0], pats: [0, 0, 1] },
 ];
 /** Hit songs of this made-up world, for cover missions. */
 export const COVER_SONGS = [
@@ -93,7 +112,7 @@ export const GROUP_NAMES = ["RUVIA", "NYXIS", "IRISEN", "HALOVE", "AURELL", "NOV
 export const FANDOMS = ["Glowbirds", "Tuners", "Daylights", "Echoes", "Petals", "Nightlights", "Wavers", "Sparks", "Keepers", "Comets"];
 export const COMPANIES = ["Budgie Entertainment", "Greenlight Studio", "Skylark Sound", "Butterlemon Music"];
 export const LINES = {
-  verse: ["Streetlights hum along with me", "I keep your message on repeat", "Shoes untied and still on time", "The city blinks, I blink right back", "Count the windows one by one", "Every shadow learns our steps"],
+  verse: ["Streetlights hum along with me", "I keep the chorus on repeat", "Shoes untied and still on time", "The city blinks, I blink right back", "Count the windows one by one", "Every shadow learns our steps"],
   chorus: ["We go up, up, never looking down", "Say my name and turn it louder", "One more night, one more light", "Catch me if the music slows", "Hey hey, this is our parade", "Hold on tight, we fly tonight"],
   rap: ["Tick tock, new clock, watch how I run it", "Big dream, small room, look what we done with it", "No map, no plan, still I got direction", "Step one, step two, that's a whole collection"],
 };
@@ -121,9 +140,9 @@ export const ROOMS = [
 ];
 export const LETTERS = [
   { n: "New album", text: "Hello {fandom}! We have a secret. Our new album is coming in {when}. Please wait for us!" },
-  { n: "Thank you", text: "Dear {fandom}, thank you for shining so bright. We read every beep you send." },
+  { n: "Thank you", text: "Dear {fandom}, thank you for shining so bright. We read every letter you send." },
   { n: "Behind the scenes", text: "Hi {fandom}! Today {member} laughed so hard in practice that we had to stop the music." },
-  { n: "Get well soon", text: "{fandom}, please charge your batteries, drink some oil and sleep early. We will be here." },
+  { n: "Get well soon", text: "{fandom}, please drink warm tea and sleep early. We will be here." },
 ];
 
 // ---------- the audition room ----------
