@@ -1,7 +1,7 @@
 import { type Fit, PATS, SHOES } from "../art/look.ts";
 import { FORMS, MOVES } from "../art/pose.ts";
 import { clamp, type Era, type Group, type Idol, int, mean, pick, rnd, type Song, songName, type State } from "./core.ts";
-import { CONCEPTS, COVER_SONGS, GENRES, LINES, STATS } from "./data.ts";
+import { CONCEPTS, COVER_SONGS, GENRES, LINES, STATS, TASTES } from "./data.ts";
 import { HAIR_COLOURS, hairFor, LIPS, mostly, SHADOWS, side, who } from "./people.ts";
 
 // ---------- chemistry and balance ----------
@@ -172,6 +172,33 @@ export function dress(s: { r: number }, i: Idol, concept: number, cols = pick(s,
     top: i.man && top === 4 ? 1 : top, coat: pick(s, c.coats), bottom, shoes: int(s, 0, SHOES.length - 1), acc,
     c1: flip ? cols[1] : cols[0], c2: flip ? cols[0] : cols[1], c3: pick(s, [cols[1], cols[2], "#23232c"]), pat: rnd(s) < 0.6 ? 0 : int(s, 1, PATS.length - 1),
   };
+}
+/** What a stylist is told: the concept, the kind of clothes, which colours, and whether hair may be dyed. */
+export type Wish = { concept: number; taste: number; cols: number; dye: boolean };
+/** The stylist's idea for a whole group. The same number gives the same idea, so you can see it before you say yes. */
+export function styled(seed: number, m: Idol[], now: Record<number, Fit>, w: Wish): Record<number, Fit> {
+  const s = { r: seed };
+  const [c, t] = [CONCEPTS[w.concept]!, TASTES[w.taste]!];
+  const cols = c.cols[w.cols] ?? c.cols[0]!;
+  // Pieces that say both come first, then the concept leads and the taste follows
+  const mix = (a: number[], b: number[]) => { const both = a.filter((v) => b.includes(v)); return !b.length ? pick(s, a) : both.length && rnd(s) < 0.75 ? pick(s, both) : pick(s, rnd(s) < 0.6 ? a : b); };
+  const set = () => ({ top: mix(c.tops, t.tops), coat: mix(c.coats, t.coats), bottom: mix(c.bottoms, t.bottoms), shoes: t.shoes.length ? pick(s, t.shoes) : int(s, 0, SHOES.length - 1), flip: rnd(s) < 0.35 });
+  const one = set();
+  const seen = new Set<string>();
+  const out: Record<number, Fit> = {};
+  for (const i of m) {
+    const base = { ...dress(s, i, w.concept, cols, w.dye), ...(w.dye ? {} : { hair: (now[i.id] ?? i.fit).hair, hairC: (now[i.id] ?? i.fit).hairC, tipC: (now[i.id] ?? i.fit).tipC }) };
+    let o = t.together ? { ...one, bottom: rnd(s) < 0.75 ? one.bottom : pick(s, c.bottoms) } : set();
+    for (let k = 0; k < 6 && !t.together && seen.has(`${o.top}${o.coat}${o.bottom}`); k++) o = set();
+    seen.add(`${o.top}${o.coat}${o.bottom}`);
+    let acc = rnd(s) < 0.7 ? mix(c.accs, t.accs) : 0;
+    if (i.man && (acc === 5 || acc === 9)) acc = 7;
+    out[i.id] = {
+      ...base, top: i.man && o.top === 4 ? 1 : o.top, coat: o.coat, bottom: i.man && (o.bottom === 2 || o.bottom === 3) ? 0 : o.bottom, shoes: o.shoes, acc,
+      c1: o.flip ? cols[1] : cols[0], c2: o.flip ? cols[0] : cols[1], c3: t.together ? (o.flip ? cols[0] : cols[1]) : pick(s, [cols[1], cols[2], "#23232c"]), pat: pick(s, t.pats),
+    };
+  }
+  return out;
 }
 const near = (a: string, b: string) => {
   const v = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
