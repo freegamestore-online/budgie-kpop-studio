@@ -5,7 +5,8 @@ import { hall } from "./art/hall.ts";
 import { stop } from "./audio/synth.ts";
 import { COMPANIES } from "./game/data.ts";
 import { begin, big, reach, renew, type State, won } from "./game/engine.ts";
-import { Audition, HALL } from "./ui/Audition.tsx";
+import { Audition } from "./ui/Audition.tsx";
+import { HALL } from "./ui/Turn.tsx";
 import { Form, ShowFlow } from "./ui/Cast.tsx";
 import { Album, EraPick, Fans, GoodsRoom, Hub, Members, Money, Release } from "./ui/Group.tsx";
 import { DanceRoom, SongRoom, StyleRoom } from "./ui/Make.tsx";
@@ -51,7 +52,7 @@ export default function App() {
           onRestart={() => setAsking(true)}
           rules={
             <div className="space-y-3">
-              <p>You run a K-pop company. Each group is all girls or all boys. People come into your room one by one. First you talk, then everyone sings, then everyone dances. Give stars as you go. The board at the end shows every picture and your stars, and there you choose who goes into your own survival show.</p>
+              <p>You run a K-pop company. Each group is all girls or all boys. People come into your room one by one. Talk to them, and ask for the song and the dance they prepared. If you like, everyone then sings and dances once more. Give stars as you go. The board at the end shows every picture and your stars. You can watch any song or dance again there, and choose who goes into your own survival show.</p>
               <p>Form groups of 2 to 12, name them and their fans, then make the song, the dance, the outfits, the album and the goods. Run up to six groups at once.</p>
               <p>The public scores every release out of 100: balance and teamwork 30, performance 25, song 20, styling 15, choreography 10. You always see why.</p>
               <p>A good score brings fans and money. Under 45, or with an empty purse, that group goes bankrupt and its members are trainees again. The other groups carry on.</p>

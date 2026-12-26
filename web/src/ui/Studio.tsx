@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { logo } from "../art/goods.ts";
 import { lineup } from "../art/stage.ts";
+import { wake } from "../audio/synth.ts";
 import { GENRES, PLANS, ROOMS, STATS, TRAITS } from "../game/data.ts";
 import { big, build, canForm, line, type Digest, FLOP, front, GOALS, type Group, LINE, MAX_GROUPS, MAX_TRAINEES, release, roomCost, side, type State, upkeep, wait, week, who, won, crew, lookOf } from "../game/engine.ts";
-import { Art, Bar, Btn, cast, Face, room, Screen, StageName, useGame, type View } from "./kit.tsx";
+import { Age, Art, Bar, Btn, cast, Face, room, Screen, StageName, useGame, type View } from "./kit.tsx";
+import { birthday } from "../game/time.ts";
+import { Watch } from "./Turn.tsx";
 
 /** How many trainees could stand in one group: girls or boys, whichever is more. */
 const ready = (s: State) => Math.max(side(s, true).length, side(s, false).length);
@@ -103,7 +106,8 @@ export function Trainees() {
       {s.trainees.length ? (
         <div className={`grid min-h-0 flex-1 auto-rows-fr ${s.trainees.length > 24 ? "grid-cols-6" : s.trainees.length > 16 ? "grid-cols-5" : "grid-cols-4"} gap-1.5 side:grid-cols-8`}>
           {[...s.trainees].reverse().map((i) => (
-            <button key={i.id} type="button" onClick={() => go({ k: "person", id: i.id })} className="flex min-h-0 flex-col overflow-hidden rounded-2xl bg-panel active:scale-95">
+            <button key={i.id} type="button" onClick={() => go({ k: "person", id: i.id })} className="relative flex min-h-0 flex-col overflow-hidden rounded-2xl bg-panel active:scale-95">
+              <Age i={i} />
               <Face d={lookOf(i)} className="min-h-0 w-full flex-1" />
               <span className="truncate px-1 py-0.5 text-xs font-bold">{i.n}</span>
             </button>
@@ -117,13 +121,16 @@ export function Trainees() {
 export function Person({ id }: { id: number }) {
   const { s, act, go, back } = useGame();
   const [sure, setSure] = useState(false);
+  const [watch, setWatch] = useState(false);
   const i = who(s, id);
   if (!i) return null;
+  if (watch) return <Watch i={i} onBack={() => setWatch(false)} />;
   const pals = s.trainees.concat(s.signed).filter((o) => s.bonds[`${Math.min(o.id, id)}-${Math.max(o.id, id)}`]);
   return (
     <Screen title={i.n} sub={`${i.real ? `${i.real} ` : ""}${i.h}. ${i.age}, ${i.from}`} onBack={back} art={<Art live label={i.n} draw={(x, w, h, dpr, t) => { room(x, w, h, "#d5c4fb", "#ffd9ea"); lineup(x, [lookOf(i)], w, h, dpr, t, 0, "smile"); }} />}>
-      <p className="rounded-2xl bg-panel p-2 text-sm"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}.</p>
+      <p className="rounded-2xl bg-panel p-2 text-sm"><b>{TRAITS[i.trait]!.n}.</b> {TRAITS[i.trait]!.d}. Birthday: {birthday(i)}.</p>
       <StageName i={i} />
+      <Btn onClick={() => { wake(); setWatch(true); }}>Watch their song and dance</Btn>
       {STATS.map((n, k) => <Bar key={n} n={n} v={i.s[k as 0]} />)}
       <Bar n="Energy" v={i.en} tone="bg-warning" />
       <p className="px-1 text-xs text-muted">{pals.length ? `Has worked with ${pals.slice(0, 4).map((p) => p.n).join(", ")}.` : "Has not worked with anyone yet."}</p>
