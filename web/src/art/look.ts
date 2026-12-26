@@ -28,5 +28,7 @@ export type Pose = {
   lz: number; rz: number; yaw: number; twist: number; hip: number; bow: number; look: number; tip: number; grip: number;
   /** Hands, by the viewer's left and right: a peace sign, and half a heart held against the cheek. From 0 to 1. */
   lv: number; rv: number; lq: number; rq: number;
+  /** For dancing: where each hand goes, measured from its shoulder in arm lengths (out, up, forward), how high the elbow is held, and how much this counts over the angles. */
+  lo: number; lu: number; lt: number; le: number; ro: number; ru: number; rt: number; re: number; arms: number;
 };
-export const REST: Pose = { x: 0, y: 0, lean: 0, nod: 0, la: 12, lf: 6, ra: 12, rf: 6, lx: -24, ly: 0, rx: 24, ry: 0, turn: 0, front: 0, lz: 0, rz: 0, yaw: 0, twist: 0, hip: 0, bow: 0, look: 0, tip: 0, grip: 0.25, lv: 0, rv: 0, lq: 0, rq: 0 };
+export const REST: Pose = { x: 0, y: 0, lean: 0, nod: 0, la: 12, lf: 6, ra: 12, rf: 6, lx: -24, ly: 0, rx: 24, ry: 0, turn: 0, front: 0, lz: 0, rz: 0, yaw: 0, twist: 0, hip: 0, bow: 0, look: 0, tip: 0, grip: 0.25, lv: 0, rv: 0, lq: 0, rq: 0, lo: 0.2, lu: -0.95, lt: 0.1, le: 0.2, ro: 0.2, ru: -0.95, rt: 0.1, re: 0.2, arms: 0 };
