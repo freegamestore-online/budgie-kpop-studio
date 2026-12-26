@@ -6,7 +6,8 @@ export type Mood = "calm" | "smile" | "sing" | "talk" | "wink" | "blink" | "joy"
 export type Fit = {
   hair: number; hairC: string; tipC: string; lip: string; shadow: string; gem: number; top: number; coat: number; bottom: number; shoes: number; acc: number; c1: string; c2: string; c3: string; pat: number;
 };
-export const SKINS = ["#fdeadd", "#fbe0cf", "#f6d2bb", "#e9b896", "#d39c78"];
+/** Five fair tones, from cool and pale to warm. */
+export const SKINS = ["#fef0e8", "#fde7dc", "#fce5d4", "#fbe1cc", "#fadec7"];
 export const HAIRS = [
   "Long and straight", "Full fringe", "Loose waves", "Half-up ponytail", "Twin tails", "Airy fringe", "Princess cut", "Space buns",
   "Comma fringe", "Soft two block", "Middle part", "Wolf cut", "Swept back", "Soft perm", "Pixie", "Side braids",

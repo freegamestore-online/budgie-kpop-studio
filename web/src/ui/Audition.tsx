@@ -9,7 +9,8 @@ import { play, stop, wake } from "../audio/synth.ts";
 import { HELLO, TRAITS } from "../game/data.ts";
 import { AUDITION, callNext, cover, finish, hold, type Idol, LINE, type Line, lookOf, MAX_TRAINEES, pass, places, rate, rated, said, side, SIGN, won } from "../game/engine.ts";
 import { weigh } from "../game/closer.ts";
-import { answer, ASK, notice } from "../game/talk.ts";
+import { answer, reply as exact } from "../game/reply.ts";
+import { ASK, notice } from "../game/talk.ts";
 import { Art, Btn, Face, GroupPick, Screen, Stars, Tabs, useGame } from "./kit.tsx";
 
 const PARTS = ["Meeting", "Singing", "Dance", "Choose"];
@@ -149,9 +150,11 @@ function Room({ who }: { who?: number }) {
     setText("");
     if (w.how === "held") return act((d) => said(d, i.id, [2, notice(w.why!)]));
     const typed = text.trim().slice(0, 80);
-    reply(w.how === "sent" ? [0, typed.charAt(0).toUpperCase() + typed.slice(1)] : [2, "You asked about something else."], [1, answer(i, w.topic, turn)]);
+    const own = exact(i, text, turn);
+    reply(w.how === "sent" || own?.show ? [0, typed.charAt(0).toUpperCase() + typed.slice(1)] : [2, "You asked about something else."], [1, own?.say ?? answer(i, w.topic, turn)]);
   };
   const skill = i.s[1] / 100;
+  const stars = MARKS[step]!.map(([label, k]) => <Stars key={label} label={label} value={marks[k] ?? 0} onPick={(v) => act((d) => rate(d, i.id, k, v))} />);
   const some = ASK.slice(page * 3, page * 3 + 3);
   return (
     <Screen
@@ -195,7 +198,7 @@ function Room({ who }: { who?: number }) {
         </p>
       ) : null}
       {step ? <p className="px-1 text-center text-xs leading-tight text-muted"><b>Kiwi:</b> {hint(i, step)}</p> : null}
-      {MARKS[step]!.map(([label, k]) => <Stars key={label} label={label} value={marks[k] ?? 0} onPick={(v) => act((d) => rate(d, i.id, k, v))} />)}
+      {step ? stars : null}
       {step === 2 ? <p className="px-1 text-center text-[11px] leading-tight text-muted">Visuals means style and stage presence.</p> : null}
       {step === 0 ? (
         <>
@@ -207,6 +210,7 @@ function Room({ who }: { who?: number }) {
             <input value={text} maxLength={80} aria-label={`Type a message to ${i.n}`} placeholder={`Say something to ${i.n}`} autoComplete="off" enterKeyHint="send" onChange={(e) => setText(e.target.value)} className="h-11 min-w-0 flex-1 rounded-2xl border-2 border-line bg-panel px-3 text-base outline-none placeholder:text-muted focus:border-accent" />
             <Btn off={!text.trim()} onClick={send}>Send</Btn>
           </form>
+          {stars}
         </>
       ) : null}
       <div className={`grid gap-1.5 ${step === 1 && !again ? "grid-cols-4" : again ? (step === 1 ? "grid-cols-2" : "grid-cols-1") : step ? "grid-cols-3" : "grid-cols-[1fr_2fr]"} ${again && !step ? "hidden" : ""}`}>
