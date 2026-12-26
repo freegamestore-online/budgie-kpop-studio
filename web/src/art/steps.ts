@@ -65,6 +65,15 @@ export const SOLOS: Move[] = [
   M("", "cute", "hip ear sr n10 a14 / ear hip sl n-10 a-14 / hip vup o n5 / hip up o n-5 / chk+ chk+ d n8 / chk+ chk+ o n-8 / fw fw fl b8 i-4 / hip chk* ul n9"),
   M("", "cool", "hip dn sr a22 k-14 l5 / hip xhi o a10 / dn out sl k14 t-16 / brow hip sl k-14 / rl rl d b12 i8 / hip flex sr l6 g.5 / fw hip fl a-16 k8 / hip hrt o n7"),
 ];
+/** What someone does with their hands while they sing a song of their own: eight slow counts, a different habit for everyone. */
+export const SINGS: Move[] = [
+  M("", "elegant", "dn hrt o n-4 k6 / rl hrt o l3 n4 / rl fwl o k10 n5 / dn hrt o l-3 n-5 / dn rl o k-8 / hrt hrt o n-6 b4 / fwl fwl o n6 i-4 / dn rl o"),
+  M("", "elegant", "dn rl sl k-10 / rl fwl o n5 / dn hrt sr k10 n-4 / hrt rl o l-3 / lo dn o n6 i-4 / rl hrt sl n-5 / dn dn o k8 / fwl rl o n4"),
+  M("", "elegant", "hrt hrt o n-6 b3 / rl rl o n3 / lo lo o n7 i-5 / rl hrt o k-8 / hrt rl o k8 / fwl fwl o n4 / hrt hrt o n-7 b5 / dn dn o n3"),
+  M("", "cute", "dn chin o k8 n5 / rl hrt sl n-5 / fwl rl o k-8 / dn hrt sr n5 / hrt dn sl n-5 / rl fwl o k10 / hrt hrt o n6 / dn dn o n-3"),
+  M("", "cool", "dn rl o t8 / hip fwl o k10 n5 / dn hrt sl n-6 / rl dn sr t-8 / hip rl o n6 / fwl dn o k-10 / dn hrt o n-6 b4 / dn rl o i-4"),
+  M("", "elegant", "dn dn o n-6 b3 / dn hrt o n-3 / dn fwl o k8 / hrt fwl o n5 / rl rl o n7 i-4 / hrt hrt o n-6 b4 / fwl rl o k-8 / dn hrt o"),
+];
 export function swap(q: Pose): Pose {
   return { ...q, x: -q.x, lean: -q.lean, nod: -q.nod, twist: -q.twist, yaw: -q.yaw, look: -q.look, hip: -q.hip, la: q.ra, lf: q.rf, ra: q.la, rf: q.lf, lx: -q.rx, ly: q.ry, lz: q.rz, rx: -q.lx, ry: q.ly, rz: q.lz, lv: q.rv, rv: q.lv, lq: q.rq, rq: q.lq, lo: q.ro, lu: q.ru, lt: q.rt, le: q.re, ro: q.lo, ru: q.lu, rt: q.lt, re: q.le };
 }

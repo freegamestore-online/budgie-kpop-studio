@@ -192,6 +192,8 @@ export function Field({ label, value, onChange, onDice, max = 20 }: { label: str
     </div>
   );
 }
+/** How old someone is, in the corner of their picture. */
+export const Age = ({ i }: { i: Idol }) => <span className="absolute top-0.5 right-0.5 z-10 rounded-full bg-white/85 px-1 text-[10px] leading-4 font-bold text-[#5d3a6e]">{i.age}</span>;
 /** A future idol can take a stage name. It is used everywhere from then on. */
 export function StageName({ i }: { i: Idol }) {
   const { act, say } = useGame();

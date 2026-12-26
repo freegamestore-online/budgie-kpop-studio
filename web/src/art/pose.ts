@@ -1,5 +1,5 @@
 import { type Pose, REST } from "./look.ts";
-import { type Feel, key, type Move, MOVES, SOLOS, through } from "./steps.ts";
+import { type Feel, key, type Move, MOVES, SINGS, SOLOS, through } from "./steps.ts";
 
 export { MOVES };
 export type { Feel };
@@ -159,7 +159,7 @@ export function slots(form: number, n: number, t = 0): [number, number][] {
 
 /** Someone's own try at a routine: two moves and a part nobody else has, danced as well as they can. */
 export function attempt(moves: number[], b: number, skill: number, id: number, t: number): { pose: Pose; step: number; oops: boolean } {
-  const list = [MOVES[moves[0]!]!, SOLOS[id % SOLOS.length]!, MOVES[moves[1 % moves.length]!]!, MOVES[(moves[0]! + 5) % MOVES.length]!];
+  const list = [MOVES[moves[0]!]!, SOLOS[id % SOLOS.length]!, MOVES[moves[1 % moves.length]!]!, MOVES[moves[2] ?? (moves[0]! + 5) % MOVES.length]!];
   const go = (v: number) => {
     const p = steps((i) => count(list[Math.floor(Math.max(0, i) / 8) % list.length]!, Math.max(0, i) % 8, id % 2 > 0), v);
     // Beginners dance smaller and less sure of themselves
@@ -168,4 +168,22 @@ export function attempt(moves: number[], b: number, skill: number, id: number, t
   const block = Math.floor(Math.max(0, b) / 8);
   const kind = b < 0 ? 0 : slip(id, block, skill);
   return trip(kind, go, b, b - block * 8, t, id);
+}
+const mixed = (id: number, k: number) => (Math.imul(id + 1, 0x9e3779b1) ^ Math.imul(k + 7, 0x5bd1e995)) >>> 5;
+/** The dance someone prepared at home: three moves with a part of their own in between. Always the same for the same person. */
+export function routine(id: number): number[] {
+  const list = MOVES.map((_, i) => i);
+  return [0, 1, 2].map((k) => list.splice(mixed(id, k) % list.length, 1)[0]!);
+}
+/** What they are dancing right now, to show while you watch. */
+export const naming = (id: number, b: number): string => {
+  const r = routine(id);
+  return [MOVES[r[0]!]!.name, "a part they made up", MOVES[r[1]!]!.name, MOVES[r[2]!]!.name][Math.floor(Math.max(0, b) / 8) % 4]!;
+};
+/** Someone singing on their own: a slow sway, with hands that follow the words. Shy people move less. */
+export function singing(id: number, b: number, charm: number, t: number): Pose {
+  const g = Math.sin((b * Math.PI) / 2);
+  const base: Pose = { ...idle(t, 0), x: g * 7, hip: g * 3, lean: g * 2, look: g * 6, nod: g * 3, yaw: 0 };
+  const own = steps((i) => count(SINGS[id % SINGS.length]!, i, id % 4 > 1), Math.max(0, b) / 2);
+  return blend({ ...base, arms: own.arms }, own, Math.min(0.95, 0.35 + charm * 0.8));
 }

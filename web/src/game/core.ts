@@ -22,16 +22,16 @@ export type Group = {
 };
 export type Team = { ids: number[]; song: number; learn: Four; mood: number; log: string; score?: number; parts?: Part[]; mvp?: number; heart?: number; sparks: { a: number; b: number; v: number }[] };
 /** Trainees of one kind only: all girls or all boys. */
-export type Show = { boys?: boolean; round: number; phase: "teams" | "practice" | "perform" | "wait" | "done"; day: number; teams: Team[]; points: Record<number, number>; next: number };
+export type Show = { boys?: boolean; round: number; phase: "teams" | "practice" | "perform" | "wait" | "done"; day: number; teams: Team[]; points: Record<number, number>; next: number; /** Whose birthday it just was. */ cake?: string };
 /** The audition room. Everyone says hello, then everyone sings, then everyone dances, then you choose. */
-export type Hall = { boys: boolean; step: 0 | 1 | 2 | 3; at: number; song: number; rate: Record<number, number[]>; talk: Record<number, Line[]>; /** Someone called back in from the board. */ see?: number; /** Sent home a moment ago, in case it was a slip. */ left?: { i: Idol; at: number; step: Hall["step"] }; /** The people waiting for the other kind of audition, kept with your stars after a switch. */ other?: Queue };
+export type Hall = { boys: boolean; step: 0 | 1 | 2 | 3; at: number; song: number; rate: Record<number, number[]>; talk: Record<number, Line[]>; /** Someone called back in from the board. */ see?: number; /** What they do when called back in: 0 talk, 1 sing, 2 dance. */ part?: 0 | 1 | 2; /** Sent home a moment ago, in case it was a slip. */ left?: { i: Idol; at: number; step: Hall["step"] }; /** The people waiting for the other kind of audition, kept with your stars after a switch. */ other?: Queue };
 export type Queue = { line: Idol[]; hall: Hall };
 /** One line of the script: 0 is you, 1 is the trainee, 2 is a note from the game. */
 export type Line = [who: 0 | 1 | 2, text: string];
 export type Past = { name: string; fandom: string; c1: string; c2: string; logo: Logo; weeks: number; best: number; fans: number; why: string };
 export type Row = { t: string; by: string; heat: number; mine?: number };
 export type State = {
-  v: 1; company: string; r: number; next: number; week: number; cash: number; trainees: Idol[]; signed: Idol[]; groups: Group[]; past: Past[]; trend: number;
+  v: 1; company: string; r: number; next: number; week: number; /** The day it is, counted from the first January. */ day?: number; cash: number; trainees: Idol[]; signed: Idol[]; groups: Group[]; past: Past[]; trend: number;
   show?: Show; hall?: Hall; /** The audition just finished, which can be opened again until the show starts. */ before?: Queue & { ids: number[]; paid?: number }; /** Everyone who ever stood in the audition room. */ met?: string[]; /** What they looked like, so that new people look new too. */ faces?: string[]; /** Which changes an old save has been through. */ tidy?: number; last?: boolean; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
 };
 

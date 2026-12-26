@@ -76,8 +76,11 @@ function screen(o: Show, w: number, h: number): HTMLCanvasElement {
   wall = { key, img };
   return img;
 }
+/** Where the picture looks: at everyone, or at one member from head to toe. `k` runs from 0 to 1 as it moves in. */
+export type Eye = { id?: number; k: number; x: number; y: number; z: number; t: number };
+export const eye = (): Eye => ({ k: 0, x: 0, y: 0, z: 1, t: 0 });
 /** One frame of a performance. beat counts from the start of the song. */
-export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: number, beat: number, heat: number) {
+export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: number, beat: number, heat: number, cam?: Eye) {
   const ids = o.cast.map((d) => d.id);
   const p = plan(ids, o.form, o.lines ?? [], w > h * 0.9);
   const now = performance.now() / 1000;
@@ -92,8 +95,40 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
   const back = base - (p.deep - p.near) * s * rise;
   const floor = Math.min(base - h * 0.14, back - h * 0.03);
   const hit = beat < 0 ? 0 : (1 - (beat % 1)) ** 2;
+  const at = who.map((d, i) => {
+    const z = s * (1 - (d.z - p.near) * 0.00022);
+    return { d, i, z, px: w / 2 + d.x * s * wide, py: base - (d.z - p.near) * s * rise };
+  }).sort((a, b) => b.d.z - a.d.z);
+  // The view glides to one member and back. Whoever stands close by makes room
+  const star = cam && at.find((v) => o.cast[v.i]!.id === cam.id);
+  const near = cam && (cam.k > 0.001 || star);
+  let [cx, cy, foot, zoom] = [w / 2, base, base, 1];
+  if (cam && near) {
+    const dt = Math.min(0.1, Math.max(0, now - cam.t));
+    if (star) {
+      const g = cam.k < 0.001 ? 1 : 1 - Math.exp(-dt * 9);
+      cam.x += (star.px - cam.x) * g;
+      cam.y += (star.py - cam.y) * g;
+      cam.z += (Math.max(1, Math.min((h * 0.84) / (735 * star.z), (w * 0.98) / (430 * star.z))) - cam.z) * g;
+    }
+    cam.k = Math.max(0, Math.min(1, cam.k + (star ? dt : -dt) * 1.4));
+    const e = cam.k * cam.k * (3 - 2 * cam.k);
+    zoom = 1 + (cam.z - 1) * e;
+    const free = w / 2 / zoom;
+    cx = Math.max(free, Math.min(w - free, w / 2 + (cam.x - w / 2) * e));
+    cy = base + (cam.y - base) * e;
+    foot = Math.max(h - (h - cy) * zoom, Math.min(cy * zoom, base + (h * 0.91 - base) * e));
+    for (const v of at) {
+      const d = v.px - cam.x;
+      if (v !== star) v.px += (d / Math.hypot(d, 60 * v.z)) * 200 * v.z * e;
+    }
+  }
+  if (cam) cam.t = now;
   x.fillStyle = lin(x, 0, 0, 0, h, [[0, "#cdb6f2"], [0.7, mix("#ffc6e0", o.c1, 0.18)], [1, "#b99fe4"]]);
   x.fillRect(0, 0, w, h);
+  x.save();
+  x.translate(w / 2 - cx * zoom, foot - cy * zoom);
+  x.scale(zoom, zoom);
   const sh = floor - h * 0.05;
   const sw = Math.min(w * 0.94, sh * 2.4);
   x.drawImage(screen(o, sw, sh), (w - sw) / 2, h * 0.03, sw, sh);
@@ -128,10 +163,6 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
     heart(x, 0, 0, 4 + (i % 3) * 1.5);
     x.restore();
   }
-  const at = who.map((d, i) => {
-    const z = s * (1 - (d.z - p.near) * 0.00022);
-    return { d, i, z, px: w / 2 + d.x * s * wide, py: base - (d.z - p.near) * s * rise };
-  }).sort((a, b) => b.d.z - a.d.z);
   // A spotlight follows whoever sings
   for (const { d, z, px, py } of at) if (d.glow > 0.02) {
     const from = w / 2 + (px - w / 2) * 0.35;
@@ -150,9 +181,10 @@ export function perform(x: C2, o: Show, w: number, h: number, dpr: number, t: nu
   const list: Figure[] = at.map(({ d, i, z, px, py }) => {
     puff(x, px, py, 84 * z, 17 * z, "#4a2a72", 0.42);
     const blink = (t + i * 1.37) % 3.7 < 0.1;
-    return { d: o.cast[i]!, x: px, y: py, s: METRE * z, pose: d.pose, sure: beat >= 0 && !o.skill, mood: d.oops ? "sad" : d.sings ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : beat % 16 > 14 ? "joy" : "smile" };
+    return { d: o.cast[i]!, x: w / 2 + (px - cx) * zoom, y: foot + (py - cy) * zoom, s: METRE * z * zoom, pose: d.pose, sure: beat >= 0 && !o.skill, mood: d.oops ? "sad" : d.sings ? (beat % 1 < 0.7 ? "sing" : "calm") : blink ? "blink" : beat % 16 > 14 ? "joy" : "smile" };
   });
+  x.restore();
   if (castReady()) people(x, w, h, dpr, list, t);
   else waiting(x, w, h);
-  if (packed) crowd(x, w, h, dpr, t, beat < 0 ? t * 1.4 : beat, { size: Math.max(70, Math.min(150, METRE * s * 0.72)), full: o.fans, loud: heat, light: o.stick, logo: o.logo });
+  if (packed && !(cam && cam.k > 0.99)) crowd(x, w, h, dpr, t, beat < 0 ? t * 1.4 : beat, { size: Math.max(70, Math.min(150, METRE * s * 0.72)), full: o.fans, loud: heat, light: o.stick, logo: o.logo, drop: 0.62 - (cam ? cam.k * 1.5 : 0) });
 }
