@@ -67,7 +67,7 @@ export default function App() {
                 </a>
                 .
               </p>
-              <p>Every person, group, company and song here is invented. The music is made by the game itself. The 3D people are built from the free (CC0) sample characters that VRoid gives away. When you type to a trainee, the game picks one of its own answers. No AI service is used and nothing you type leaves this device. The singing voices are built from the free Flite research voices, and "Twinkle, Twinkle" is a song from 1806 that anyone may sing. The fans are robots, and your letters never leave this device.</p>
+              <p>Every trainee, group, company and new song here is invented. The music is made by the game itself. The 3D people are built from the free (CC0) sample characters that VRoid gives away. When you type to a trainee, the game picks one of its own answers. No AI service is used and nothing you type leaves this device. The audition voices are real singers from VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (licence CC BY 4.0), cut and changed for each trainee. "Row, Row, Row Your Boat" is a song from 1852 that anyone may sing. The fans are part of the game, and your letters never leave this device.</p>
             </div>
           }
         />
