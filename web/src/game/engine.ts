@@ -3,7 +3,7 @@ import type { Cover, Logo, Stick } from "../art/goods.ts";
 import type { Look } from "../art/look.ts";
 import { luma } from "../art/kit.ts";
 import { FORMS, MOVES } from "../art/pose.ts";
-import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, LETTERS, LINES, NAMES, PLANS, RIVALS, STATS, TITLES_A, TITLES_B, TRAITS } from "./data.ts";
+import { COACHES, CONCEPTS, COVER_SONGS, FANDOMS, GENRES, GROUP_NAMES, LETTERS, LINES, NAMES, PLANS, OLD_RIVALS, RIVALS, STATS, TITLES, TRAITS } from "./data.ts";
 
 export type Four = [number, number, number, number];
 export type Idol = { id: number; n: string; h: string; /** The name they were born with, once they have a stage name. */ real?: string; man: boolean; from: string; age: number; look: Look; s: Four; trait: number; en: number; fit: Fit };
@@ -26,14 +26,15 @@ export type Team = { ids: number[]; song: number; learn: Four; mood: number; log
 /** Trainees of one kind only: all girls or all boys. */
 export type Show = { boys?: boolean; round: number; phase: "teams" | "practice" | "perform" | "wait" | "done"; day: number; teams: Team[]; points: Record<number, number>; next: number };
 /** The audition room. Everyone says hello, then everyone sings, then everyone dances, then you choose. */
-export type Hall = { boys: boolean; step: 0 | 1 | 2 | 3; at: number; song: number; rate: Record<number, number[]>; talk: Record<number, Line[]>; /** Someone called back in from the board. */ see?: number };
+export type Hall = { boys: boolean; step: 0 | 1 | 2 | 3; at: number; song: number; rate: Record<number, number[]>; talk: Record<number, Line[]>; /** Someone called back in from the board. */ see?: number; /** Sent home a moment ago, in case it was a slip. */ left?: { i: Idol; at: number; step: Hall["step"] }; /** The people waiting for the other kind of audition, kept with your stars after a switch. */ other?: Queue };
+type Queue = { line: Idol[]; hall: Hall };
 /** One line of the script: 0 is you, 1 is the trainee, 2 is a note from the game. */
 export type Line = [who: 0 | 1 | 2, text: string];
 export type Past = { name: string; fandom: string; c1: string; c2: string; logo: Logo; weeks: number; best: number; fans: number; why: string };
 export type Row = { t: string; by: string; heat: number; mine?: number };
 export type State = {
   v: 1; company: string; r: number; next: number; week: number; cash: number; trainees: Idol[]; signed: Idol[]; groups: Group[]; past: Past[]; trend: number;
-  show?: Show; hall?: Hall; last?: boolean; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
+  show?: Show; hall?: Hall; /** The audition just finished, which can be opened again until the show starts. */ before?: Queue & { ids: number[] }; /** Everyone who ever stood in the audition room. */ met?: string[]; /** Which changes an old save has been through. */ tidy?: number; last?: boolean; audition: Idol[]; bonds: Record<string, number>; seen: Record<string, true>; rooms: number[]; chart: Row[]; news: string[]; goals: number[]; over?: boolean; helped: number;
 };
 
 export const START = 100;
@@ -44,7 +45,7 @@ export const MAX_TRAINEES = 16;
 export const LINE = 24;
 /** The most people one audition can send through to the survival show. */
 export const PLACES = 12;
-export const AGES: [number, number] = [15, 19];
+export const AGES: [number, number] = [13, 19];
 export const MAX_GROUPS = 6;
 /** Below this the public walks away and the group goes bankrupt. */
 export const FLOP = 45;
@@ -79,12 +80,14 @@ export function begin(company: string, seed: number, boys = false): State {
     v: 1, company, r: seed | 0, next: 1, week: 1, cash: START, trainees: [], signed: [], groups: [], past: [], trend: 0, audition: [], bonds: {}, seen: {},
     rooms: [0, 0, 0, 0], chart: [], news: [`${company} opens its doors.`], goals: [], helped: 0,
   };
+  s.tidy = 1;
   s.trend = int(s, 0, GENRES.length - 1);
-  s.chart = RIVALS.slice(0, 9).map((by) => ({ t: songName(s), by, heat: 20 + rnd(s) * 70 }));
+  const hits = shuffle(s, TITLES);
+  s.chart = RIVALS.slice(0, 9).map((by, i) => ({ t: hits[i]!, by, heat: 20 + rnd(s) * 70 }));
   hold(s, true, boys);
   return s;
 }
-export const songName = (s: { r: number }) => `${pick(s, TITLES_A)} ${pick(s, TITLES_B)}`;
+export const songName = (s: { r: number }) => pick(s, TITLES);
 
 // ---------- people ----------
 export const everyone = (s: State) => [...s.trainees, ...s.signed, ...s.audition];
@@ -101,28 +104,47 @@ export const MASC = [8, 9, 10, 11, 12, 13, 14];
 export const hairFor = (man: boolean) => (man ? MASC : FEM);
 /** Where a person starts: 0 still a beginner, 1 in the middle, 2 a standout. */
 type Tier = 0 | 1 | 2;
-/** Most trainees are 15 or 16. */
-const AGE_MIX = [15, 15, 15, 15, 16, 16, 16, 16, 17, 18, 19].slice(0, 11);
+/** Most trainees are 13 to 15, since training and the show take a long time. */
+const AGE_MIX = [13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 15, 15, 15, 15, 16, 17];
+/** Hair at an audition: mostly black, a few very dark brown. Some have lighter ends. */
+const BLACK = ["#1b1618", "#1f1a1e", "#231e28"];
+const BROWN = ["#2a1c1a", "#35231d"];
+const LIGHTS = ["#7a4c34", "#8f5f42", "#a06c48"];
+const naturalHair = (s: { r: number }) => ({ hairC: pick(s, rnd(s) < 0.8 ? BLACK : BROWN), tipC: rnd(s) < 0.22 ? pick(s, LIGHTS) : "" });
+/** Mostly down or in a ponytail. Pigtails, buns and braids are rare. */
+const girlHair = (s: { r: number }) => { const r = rnd(s); return r < 0.12 ? pick(s, [4, 4, 7, 15]) : r < 0.42 ? 3 : pick(s, [0, 1, 2, 5, 6]); };
+/** What people wear to an audition: a top and what goes with it. */
+const GIRL_FITS: [number, number][] = [[1, 2], [1, 2], [5, 2], [0, 2], [3, 2], [1, 3], [5, 3], [0, 6], [3, 6], [7, 6], [0, 1], [2, 1], [3, 5], [7, 5], [5, 0], [1, 0], [0, 4]];
+const BOY_FITS: [number, number][] = [[0, 6], [3, 6], [7, 6], [1, 6], [0, 1], [2, 1], [3, 5], [7, 5], [5, 0], [1, 0], [1, 1], [0, 4], [3, 4], [2, 0]];
 const LOW = [10, 22, 34];
 const WIDE = [16, 26, 24];
 function person(s: State, n: (typeof NAMES)[number], tier: Tier = 1): Idol {
   const strong = int(s, 0, 3);
   const st = [0, 1, 2, 3].map((k) => Math.round(clamp(LOW[tier]! + rnd(s) * WIDE[tier]! + (k === strong ? [6, 17, 22][tier]! + rnd(s) * [4, 13, 12][tier]! : 0), 8, 84))) as Four;
-  const hair = pick(s, hairFor(n.man));
-  const hairC = rnd(s) < 0.88 ? pick(s, NATURAL) : pick(s, DYED);
+  // Chinatsu keeps her twin tails: the first person anyone met
+  const hair = n.n === "Chinatsu" ? 4 : n.man ? pick(s, MASC) : girlHair(s);
+  const { hairC, tipC } = naturalHair(s);
+  const age = pick(s, AGE_MIX);
+  const [top, bottom] = pick(s, n.man ? BOY_FITS : GIRL_FITS);
   const lip = n.man ? "#c98078" : pick(s, LIPS);
   const look: Look = {
     skin: pick(s, [0, 0, 1, 1, 1, 2, 2, 3]), face: int(s, 0, 3), eye: int(s, 0, 4), iris: pick(s, ["#4a2f24", "#5f3d2a", "#3a2a2c", "#6e4a30", "#4c3a44"]), brow: int(s, 0, 2),
-    lip, mark: rnd(s) < 0.3 ? int(s, 1, 3) : 0, man: n.man, tall: (n.man ? 1.01 : 0.955) + rnd(s) * 0.055, hair, hairC, tipC: "", shadow: "", gem: 0,
+    lip, mark: rnd(s) < 0.3 ? int(s, 1, 3) : 0, man: n.man, tall: (n.man ? 1.0 : 0.945) + (age - 13) * 0.011 + rnd(s) * 0.035, hair, hairC, tipC, shadow: "", gem: 0,
   };
   const c = pick(s, ["#ffb3d1", "#c9b6f7", "#a5dcf2", "#b2ead0", "#ffe3a6", "#fff1f7", "#ffc4b2"]);
-  const fit: Fit = { hair, hairC, tipC: "", lip, shadow: "", gem: 0, top: pick(s, [0, 0, 3, 3, 7, 2]), coat: 0, bottom: pick(s, [0, 5, 1, 4]), shoes: 0, acc: rnd(s) < 0.08 ? 4 : 0, c1: c, c2: pick(s, ["#8a6fc4", "#f07fb0", "#5f8fd0"]), c3: pick(s, ["#8fb4e3", "#6f8fcb", "#cbbdf2", "#f4ecfb", "#5b6fae"]), pat: 0 };
-  return { id: s.next++, n: n.n, h: n.h, man: n.man, from: n.from, age: AGE_MIX[int(s, 0, AGE_MIX.length - 1)]!, look, s: st, trait: int(s, 0, TRAITS.length - 1), en: 100, fit };
+  const fit: Fit = { hair, hairC, tipC, lip, shadow: "", gem: 0, top, coat: 0, bottom, shoes: !n.man && (bottom === 2 || bottom === 3) && rnd(s) < 0.5 ? 2 : 0, acc: rnd(s) < 0.08 ? 4 : 0, c1: c, c2: pick(s, ["#8a6fc4", "#f07fb0", "#5f8fd0"]), c3: pick(s, ["#8fb4e3", "#6f8fcb", "#cbbdf2", "#f4ecfb", "#5b6fae"]), pat: 0 };
+  return { id: s.next++, n: n.n, h: n.h, man: n.man, from: n.from, age, look, s: st, trait: int(s, 0, TRAITS.length - 1), en: 100, fit };
+}
+/** Remember who has been in the room, so that nobody comes back as someone new. */
+function meet(s: State, h = s.hall, line = s.audition) {
+  if (h) s.met = [...new Set([...(s.met ?? []), ...line.slice(0, h.step ? line.length : h.at + 1).map((i) => i.real ?? i.n)])];
 }
 /** Hold an audition for girls or for boys, never both. The first is free. */
 export function hold(s: State, free = false, boys = s.hall?.boys ?? false): boolean {
   const used = new Set([...s.trainees, ...s.signed].map((i) => i.real ?? i.n));
-  const open = shuffle(s, NAMES.filter((n) => n.man === boys && !used.has(n.n)));
+  const met = new Set(s.met);
+  // People you have not met come first
+  const open = shuffle(s, NAMES.filter((n) => n.man === boys && !used.has(n.n))).sort((a, b) => Number(met.has(a.n)) - Number(met.has(b.n)));
   if (!open.length || (!free && s.cash < AUDITION)) return false;
   if (!free) s.cash -= AUDITION;
   // Mostly Korea, then Japan, then China, Thailand and Korean trainees raised abroad
@@ -133,7 +155,31 @@ export function hold(s: State, free = false, boys = s.hall?.boys ?? false): bool
   const tiers = shuffle(s, list.map((_, i): Tier => (i < list.length * 0.32 ? 0 : i < list.length * 0.56 ? 2 : 1)));
   s.audition = shuffle(s, list).map((n, i) => person(s, n, tiers[i]));
   s.hall = { boys, step: 0, at: 0, song: 0, rate: {}, talk: {} };
+  s.before = undefined;
   return true;
+}
+/** Change to a boy group or back to a girl group. Free, and the people you leave wait with their stars. */
+export function swapKind(s: State) {
+  const h = s.hall!;
+  const { other, ...rest } = h;
+  const now: Queue = { line: s.audition, hall: { ...rest, see: undefined } };
+  if (other) {
+    s.audition = other.line;
+    s.hall = other.hall;
+  } else hold(s, true, !h.boys);
+  s.hall!.other = now;
+}
+/** Until the survival show starts, the last audition can be opened again: the choices are taken back and paid back. */
+export const canReopen = (s: State) => !!s.before && !s.hall && !s.show;
+export function reopen(s: State) {
+  if (!canReopen(s)) return;
+  const b = s.before!;
+  const back = new Map(s.trainees.filter((i) => b.ids.includes(i.id)).map((i) => [i.id, i]));
+  s.trainees = s.trainees.filter((i) => !back.has(i.id));
+  s.cash += SIGN * back.size;
+  s.audition = b.line.map((i) => back.get(i.id) ?? i);
+  s.hall = b.hall;
+  s.before = undefined;
 }
 /** Your stars for someone, as an average out of five. Zero means you gave none. */
 export function rated(s: State, id: number): number {
@@ -159,6 +205,7 @@ export function rename(s: State, id: number, name: string) {
 /** Call the next person, or move on to the next part once everyone has had a turn. */
 export function callNext(s: State) {
   const h = s.hall!;
+  h.left = undefined;
   if (++h.at < s.audition.length && h.step < 3) return;
   h.at = 0;
   h.step = Math.min(3, h.step + 1) as Hall["step"];
@@ -167,20 +214,53 @@ export function callNext(s: State) {
 export function pass(s: State, id: number) {
   const at = s.audition.findIndex((i) => i.id === id);
   if (at < 0 || !s.hall || s.audition.length < 5) return;
+  const left = { i: s.audition[at]!, at: s.hall.at, step: s.hall.step };
+  meet(s);
   s.audition.splice(at, 1);
   s.hall.at--;
   callNext(s);
+  s.hall.left = left;
+}
+/** Who was in the room just before, if you want them back after a slip. */
+export function earlier(s: State): Idol | undefined {
+  const h = s.hall!;
+  return h.left?.i ?? (h.at ? s.audition[h.at - 1] : h.step ? s.audition[s.audition.length - 1] : undefined);
+}
+/** Go back to the person before. Someone just sent home comes back in too. */
+export function callBack(s: State) {
+  const h = s.hall!;
+  if (h.left) {
+    s.audition.splice(h.left.at, 0, h.left.i);
+    h.at = h.left.at;
+    h.step = h.left.step;
+    h.left = undefined;
+  } else if (h.at) h.at--;
+  else if (h.step) {
+    h.step = (h.step - 1) as Hall["step"];
+    h.at = s.audition.length - 1;
+  }
 }
 /** How many people this audition can still take. */
 export const places = (s: State) => Math.max(0, Math.min(PLACES, MAX_TRAINEES - s.trainees.length, Math.floor(s.cash / SIGN)));
 /** Sign the chosen ones and send the others home. */
 export function finish(s: State, ids: number[]) {
+  meet(s);
+  if (s.hall?.other) meet(s, s.hall.other.hall, s.hall.other.line);
+  const before = s.hall && ids.length ? { line: s.audition, hall: { ...s.hall, see: undefined }, ids } : undefined;
   for (const id of ids) sign(s, id);
   s.last = s.hall?.boys;
   // New faces make room for a new show
   if (ids.length && s.show?.phase === "done") s.show = undefined;
   s.audition = [];
   s.hall = undefined;
+  s.before = before;
+}
+/** Group pictures put the leader and the youngest in front. */
+export function front(m: Idol[], leader?: number): Idol[] {
+  const young = (a: Idol, b: Idol) => a.age - b.age || a.look.tall - b.look.tall;
+  const first = m.find((i) => i.id === leader) ?? [...m].sort(young).at(-1);
+  const last = m.filter((i) => i !== first).sort(young)[0];
+  return [first, last, ...m.filter((i) => i !== first && i !== last)].filter((i) => i !== undefined);
 }
 /** Free trainees of one kind, since groups are all girls or all boys. */
 export const side = (s: State, boys: boolean) => s.trainees.filter((i) => i.man === boys);
@@ -410,6 +490,7 @@ export function form(s: State, d: Draft): Group | undefined {
   const m = crew(s, d.ids).filter((i) => s.trainees.includes(i));
   if (m.some((i) => i.man !== m[0]!.man) || m.length < SIZE[0] || m.length > SIZE[1] || s.cash < d.purse || s.groups.length >= MAX_GROUPS) return;
   s.cash -= d.purse;
+  s.before = undefined;
   s.trainees = s.trainees.filter((i) => !m.includes(i));
   s.signed.push(...m);
   if (s.show) {
@@ -570,6 +651,7 @@ export const letterText = (g: Group, m: Idol[], k: number, weeks: number) =>
 export function openShow(s: State, boys = mostly(s.trainees)): boolean {
   const n = side(s, boys).length;
   if (n < 4 || s.show) return false;
+  s.before = undefined;
   s.show = { boys, round: 1, phase: "teams", day: 1, teams: [], points: {}, next: s.week };
   mixTeams(s, n >= 9 ? 3 : 2);
   return true;
@@ -834,6 +916,35 @@ export function helpStyle(s: State, g: Group) {
 
 /** Bring a save from an earlier version up to date. Groups that already mix girls and boys stay together. */
 export function renew(s: State): State {
+  if (!s.tidy) {
+    // Hair at auditions is dark now, with pigtails on only a few. Looks you styled yourself stay
+    for (const i of everyone(s)) {
+      const was = i.look.hairC;
+      const new_ = naturalHair(s);
+      const style = !i.man && [4, 7, 15].includes(i.look.hair) && i.n !== "Chinatsu" && rnd(s) < 0.75 ? girlHair(s) : i.look.hair;
+      for (const f of [i.fit, ...eras(s).map((e) => e.fits[i.id])]) {
+        if (!f) continue;
+        if (f.hairC === was) Object.assign(f, new_);
+        if (f.hair === i.look.hair) f.hair = style;
+      }
+      Object.assign(i.look, new_, { hair: style });
+    }
+    // People still waiting to audition are as young as new ones, and dressed like them
+    for (const i of s.audition) {
+      i.age = pick(s, AGE_MIX);
+      i.look.tall += (i.age - 14.5) * 0.009;
+      [i.fit.top, i.fit.bottom] = pick(s, i.man ? BOY_FITS : GIRL_FITS);
+    }
+    // The other groups and their songs got better names
+    const hits = shuffle(s, TITLES);
+    s.chart.forEach((c, k) => {
+      const at = OLD_RIVALS.indexOf(c.by);
+      if (c.mine !== undefined || at < 0) return;
+      c.by = RIVALS[at]!;
+      c.t = hits[k % hits.length]!;
+    });
+    s.tidy = 1;
+  }
   for (const i of everyone(s)) {
     i.age = Math.min(i.age, AGES[1]);
     // Everyone goes by one name now
